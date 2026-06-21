@@ -50,6 +50,12 @@ Most of these modules can be enabled with just **one line of code**.
 Configuration is super simple and lets you create your micro service within
 minutes.
 
+## Version 5 - Breaking Changes
+
+- Dependencies: koa 3
+- minimal node version: node V18
+- CORS-Default credentials: true → false 
+
 ## Version 4 - Breaking Change
 
 `app.autoRoute()` is now an async function.
