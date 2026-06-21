@@ -127,10 +127,10 @@ const parseKeyValue = (keyValues, secure) => {
 const parseFileApiDoc = (fileName, secure) => {
     const apiDoc = {};
     const fileString = (0, node_fs_1.readFileSync)(fileName).toString();
-    const parts = fileString.split("/**" + node_os_1.EOL);
+    const parts = fileString.split(`/**${node_os_1.EOL}`);
     parts.forEach((part) => {
         var _a, _b;
-        const keyValues = part.split(node_os_1.EOL + " */" + node_os_1.EOL)[0].split(node_os_1.EOL + " * @");
+        const keyValues = part.split(`${node_os_1.EOL} */${node_os_1.EOL}`)[0].split(`${node_os_1.EOL} * @`);
         if ((_a = keyValues[0]) === null || _a === void 0 ? void 0 : _a.startsWith(" * @")) {
             keyValues[0] = keyValues[0].replace(" * @", "");
         }
@@ -178,9 +178,9 @@ const healthDocObj = (healthPath, livePath) => {
                 params: [],
                 bodyParams: [],
                 success: [],
-                successExample: "Success Response:\n" + "     HTTP/1.1 200 OK\n" + "     {\n" + '       "check": "liveness"\n' + '       "status": "up"\n' + "     }",
+                successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "liveness"\n       "status": "up"\n     }`,
                 error: "Server is not live, cannot reply to calls",
-                errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable",
+                errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable`,
             },
             {
                 method: "get",
@@ -189,9 +189,9 @@ const healthDocObj = (healthPath, livePath) => {
                 params: [],
                 bodyParams: [],
                 success: [],
-                successExample: "Success Response:\n" + "     HTTP/1.1 200 OK\n" + "     {\n" + '       "check": "readyness"\n' + '       "status": "ready"\n' + "     }",
+                successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "readyness"\n       "status": "ready"\n     }`,
                 error: "Server is live but not yet ready",
-                errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable\n" + "     {\n" + '       "check": "readyness"\n' + '       "status": "not ready"\n' + "     }",
+                errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable\n     {\n       "check": "readyness"\n       "status": "not ready"\n     }`,
             },
         ],
     };
@@ -207,29 +207,29 @@ const statsDocObj = (statsPath) => {
                 params: [],
                 bodyParams: [],
                 success: [],
-                successExample: "Success Response:\n" +
-                    "     HTTP/1.1 200 OK\n" +
-                    "     {\n" +
-                    '       "message": "Request statistics",\n' +
-                    '       "stats": {\n' +
-                    '       "totalRequests": 7,\n' +
-                    '       "statusCounts": {\n' +
-                    '         "2xx": 4,\n' +
-                    '         "4xx": 3\n' +
-                    "       },\n" +
-                    '       "pathCounts": {\n' +
-                    '         "/": 1,\n' +
-                    '         "/...": 1,\n' +
-                    "         ...,\n" +
-                    '         "/stats": 1\n' +
-                    "       },\n" +
-                    '       "lastRequestTime": "20XX-01-01T20:54:19.373Z",\n' +
-                    '       "responseTimes": [5, 1, 0, 7, 7, 6, 0],\n' +
-                    '       "avgResponseTime": 3.7142857142857144\n' +
-                    "       }\n" +
-                    "     }",
+                successExample: `Success Response:\n` +
+                    `     HTTP/1.1 200 OK\n` +
+                    `     {\n` +
+                    `       "message": "Request statistics",\n` +
+                    `       "stats": {\n` +
+                    `       "totalRequests": 7,\n` +
+                    `       "statusCounts": {\n` +
+                    `         "2xx": 4,\n` +
+                    `         "4xx": 3\n` +
+                    `       },\n` +
+                    `       "pathCounts": {\n` +
+                    `         "/": 1,\n` +
+                    `         "/...": 1,\n` +
+                    `         ...,\n` +
+                    `         "/stats": 1\n` +
+                    `       },\n` +
+                    `       "lastRequestTime": "20XX-01-01T20:54:19.373Z",\n` +
+                    `       "responseTimes": [5, 1, 0, 7, 7, 6, 0],\n` +
+                    `       "avgResponseTime": 3.7142857142857144\n` +
+                    `       }\n` +
+                    `     }`,
                 error: "No stats available",
-                errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable",
+                errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable`,
             },
         ],
     };
@@ -239,7 +239,7 @@ const replaceMacro = (text, vars) => {
     let result = text;
     for (let varName in vars) {
         if (vars.hasOwnProperty(varName)) {
-            result = result.replace(new RegExp("{{" + varName + "}}", "gm"), vars[varName]);
+            result = result.replace(new RegExp(`{{${varName}}}`, "gm"), vars[varName]);
         }
     }
     return result;

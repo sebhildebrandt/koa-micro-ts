@@ -25,7 +25,7 @@ const requestStatsMiddleware: Middleware = async (ctx, next) => {
   await next();
 
   const ms = Math.ceil(new Date().valueOf() - start.valueOf());
-  const statustype = Math.floor(ctx.status / 100).toString() + 'xx';
+  const statustype = `${Math.floor(ctx.status / 100)}xx`;
   requestStats.responseTimes.push(ms);
   // max first 100 request times
   if (requestStats.responseTimes.length > 100) {

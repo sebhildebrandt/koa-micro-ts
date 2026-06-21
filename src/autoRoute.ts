@@ -65,10 +65,10 @@ export const routeFromExport = (baseUrl: string, key: string): { method: string;
 
   let url = baseUrl;
   if (head.seg) {
-    url = join(url, '/' + head.seg);
+    url = join(url, `/${head.seg}`);
   }
   for (const token of tokens.slice(1)) {
-    url = join(url, '/' + token);
+    url = join(url, `/${token}`);
   }
   url = url.replace(/\\/g, '/');
 
@@ -78,7 +78,7 @@ export const routeFromExport = (baseUrl: string, key: string): { method: string;
   let n = 0;
   url = url.replace(/\/detail(?=\/|$)/g, () => {
     n += 1;
-    return n === 1 ? '/:id' : '/:id' + n;
+    return n === 1 ? '/:id' : `/:id${n}`;
   });
 
   return { method: head.method, url };
@@ -119,7 +119,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
   let docObj: any = app.apiDocObj;
 
   if (app && app.log && app.log.level && app.log.level === LogLevels.all) {
-    app.log.note('\n   Auto-Install Routes: (' + (auth ? 'private/auth' : 'public') + ')\n   Path: ' + routepath + '\n', false, false);
+    app.log.note(`\n   Auto-Install Routes: (${auth ? 'private/auth' : 'public'})\n   Path: ${routepath}\n`, false, false);
   }
   readdirSyncRecursive(routepath, files);
 
@@ -163,7 +163,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
             routes[route.method](route.url, obj[key]);
           }
           if (app && app.log && app.log.level && app.log.level === LogLevels.all) {
-            app.log.note('       ' + mountpoint + route.url + '   ---   ' + route.method + ' - Function: ' + key, false, false);
+            app.log.note(`       ${mountpoint}${route.url}   ---   ${route.method} - Function: ${key}`, false, false);
           }
         }
       }

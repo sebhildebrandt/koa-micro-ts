@@ -82,7 +82,7 @@ const middleware = () => {
             user = await JWT.verify(token, secret, opts);
         }
         catch (e) {
-            msg = 'Invalid token' + (opts.debug ? ' - ' + e.message + '\n' : '\n');
+            msg = `Invalid token${opts.debug ? ` - ${e.message}\n` : '\n'}`;
         }
         if (user || opts.passthrough) {
             ctx.state = ctx.state || {};
@@ -131,7 +131,7 @@ const check = async (ctx) => {
                 ctx.jwt.user = user;
             }
             catch (e) {
-                msg = 'Invalid token' + (opts.debug ? ' - ' + e.message + '\n' : '\n');
+                msg = `Invalid token${opts.debug ? ` - ${e.message}\n` : '\n'}`;
                 throw msg;
             }
         }

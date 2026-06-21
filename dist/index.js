@@ -209,12 +209,12 @@ class KoaMicro extends koa_1.default {
     logMiddleware() {
         function time(start) {
             const delta = Date.now() - start;
-            return delta < 10000 ? delta + 'ms' : Math.round(delta / 1000) + 's';
+            return delta < 10000 ? `${delta}ms` : `${Math.round(delta / 1000)}s`;
         }
         function len(ctx) {
             let result = '';
             if (![204, 205, 304].includes(ctx.status) && ctx.length) {
-                result += ctx.length + ' Bytes';
+                result += `${ctx.length} Bytes`;
             }
             return result;
         }

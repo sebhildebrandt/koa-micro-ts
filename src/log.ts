@@ -205,7 +205,7 @@ class Logger {
       if (this.logPath) {
         mkdirSync(this.logPath, { recursive: true });
       }
-      this.logFileNameFull = join(this.logPath, this.logFileName + '.log');
+      this.logFileNameFull = join(this.logPath, `${this.logFileName}.log`);
       try {
         const stats = statSync(this.logFileNameFull);
         this.logSize = stats.size;
@@ -221,12 +221,12 @@ class Logger {
       this.rotateFilesSync();
       if (this.logFileZipHistory) {
         // zip file
-        const zipFileName = join(this.logPath, this.logFileName + '.1.log.gz');
-        const zipFileSource = join(this.logPath, this.logFileName + '.0.log');
+        const zipFileName = join(this.logPath, `${this.logFileName}.1.log.gz`);
+        const zipFileSource = join(this.logPath, `${this.logFileName}.0.log`);
         renameSync(this.logFileNameFull, zipFileSource);
         zipFile(zipFileSource, zipFileName);
       } else {
-        const newFileName = join(this.logPath, this.logFileName + '.1.log');
+        const newFileName = join(this.logPath, `${this.logFileName}.1.log`);
         renameSync(this.logFileNameFull, newFileName);
       }
       this.logSize = 0;
@@ -404,13 +404,13 @@ class Logger {
     }
     if (forceTimestamp) {
       const now = new Date();
-      const date = [now.getFullYear(), ('0' + (now.getMonth() + 1)).substr(-2), ('0' + now.getDate()).substr(-2)];
-      const time = [('0' + now.getHours()).substr(-2), ('0' + now.getMinutes()).substr(-2), ('0' + now.getSeconds()).substr(-2)];
+      const date = [now.getFullYear(), `0${now.getMonth() + 1}`.substr(-2), `0${now.getDate()}`.substr(-2)];
+      const time = [`0${now.getHours()}`.substr(-2), `0${now.getMinutes()}`.substr(-2), `0${now.getSeconds()}`.substr(-2)];
       // Return the formatted string
-      timestamp = date.join("-") + " " + time.join(":");
+      timestamp = `${date.join("-")} ${time.join(":")}`;
     }
     const divider = this.logToFile ? '| ' : chalk.dark('| ');
-    const header = (timestamp ? timestamp + ' ' + divider : '') + (level ? level + '         '.substr(0, 7 - l) + divider : '');
+    const header = (timestamp ? `${timestamp} ${divider}` : '') + (level ? `${level}${'         '.substr(0, 7 - l)}${divider}` : '');
 
     if (!level && !this.logToFile) {
       if (loglevel === 1) { msg = chalk.red(msg); }

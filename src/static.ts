@@ -25,12 +25,12 @@ function serve(root: string, opts?: StaticServeOptions) {
     let mountPoint = '';
     if (opts?.mountPoint) {
       mountPoint = opts.mountPoint;
-      if (!mountPoint.startsWith('/')) { mountPoint = '/' + mountPoint; }
+      if (!mountPoint.startsWith('/')) { mountPoint = `/${mountPoint}`; }
       if (mountPoint.endsWith('/')) { mountPoint = mountPoint.slice(0, -1); }
     }
     let done = false;
 
-    if ((ctx.method === 'HEAD' || ctx.method === 'GET') && (!mountPoint || ctx.path.startsWith(mountPoint + '/') || ctx.path === mountPoint)) {
+    if ((ctx.method === 'HEAD' || ctx.method === 'GET') && (!mountPoint || ctx.path.startsWith(`${mountPoint}/`) || ctx.path === mountPoint)) {
       servePath = servePath.substring(mountPoint.length) || '/';
       try {
         done = !!(await send(ctx, servePath, opts));

@@ -335,12 +335,12 @@ class Logger {
             }
             if (forceTimestamp) {
                 const now = new Date();
-                const date = [now.getFullYear(), ('0' + (now.getMonth() + 1)).substr(-2), ('0' + now.getDate()).substr(-2)];
-                const time = [('0' + now.getHours()).substr(-2), ('0' + now.getMinutes()).substr(-2), ('0' + now.getSeconds()).substr(-2)];
-                timestamp = date.join("-") + " " + time.join(":");
+                const date = [now.getFullYear(), `0${now.getMonth() + 1}`.substr(-2), `0${now.getDate()}`.substr(-2)];
+                const time = [`0${now.getHours()}`.substr(-2), `0${now.getMinutes()}`.substr(-2), `0${now.getSeconds()}`.substr(-2)];
+                timestamp = `${date.join("-")} ${time.join(":")}`;
             }
             const divider = this.logToFile ? '| ' : chalk.dark('| ');
-            const header = (timestamp ? timestamp + ' ' + divider : '') + (level ? level + '         '.substr(0, 7 - l) + divider : '');
+            const header = (timestamp ? `${timestamp} ${divider}` : '') + (level ? `${level}${'         '.substr(0, 7 - l)}${divider}` : '');
             if (!level && !this.logToFile) {
                 if (loglevel === 1) {
                     msg = chalk.red(msg);
@@ -405,7 +405,7 @@ class Logger {
             if (this.logPath) {
                 (0, fs_1.mkdirSync)(this.logPath, { recursive: true });
             }
-            this.logFileNameFull = (0, path_1.join)(this.logPath, this.logFileName + '.log');
+            this.logFileNameFull = (0, path_1.join)(this.logPath, `${this.logFileName}.log`);
             try {
                 const stats = (0, fs_1.statSync)(this.logFileNameFull);
                 this.logSize = stats.size;
@@ -419,13 +419,13 @@ class Logger {
         if (this.logFileMaxSize && this.logSize >= this.logFileMaxSize) {
             this.rotateFilesSync();
             if (this.logFileZipHistory) {
-                const zipFileName = (0, path_1.join)(this.logPath, this.logFileName + '.1.log.gz');
-                const zipFileSource = (0, path_1.join)(this.logPath, this.logFileName + '.0.log');
+                const zipFileName = (0, path_1.join)(this.logPath, `${this.logFileName}.1.log.gz`);
+                const zipFileSource = (0, path_1.join)(this.logPath, `${this.logFileName}.0.log`);
                 (0, fs_1.renameSync)(this.logFileNameFull, zipFileSource);
                 zipFile(zipFileSource, zipFileName);
             }
             else {
-                const newFileName = (0, path_1.join)(this.logPath, this.logFileName + '.1.log');
+                const newFileName = (0, path_1.join)(this.logPath, `${this.logFileName}.1.log`);
                 (0, fs_1.renameSync)(this.logFileNameFull, newFileName);
             }
             this.logSize = 0;

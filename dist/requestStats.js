@@ -16,7 +16,7 @@ const requestStatsMiddleware = async (ctx, next) => {
     const start = new Date();
     await next();
     const ms = Math.ceil(new Date().valueOf() - start.valueOf());
-    const statustype = Math.floor(ctx.status / 100).toString() + 'xx';
+    const statustype = `${Math.floor(ctx.status / 100)}xx`;
     requestStats.responseTimes.push(ms);
     if (requestStats.responseTimes.length > 100) {
         requestStats.responseTimes.shift();

@@ -131,10 +131,10 @@ const parseFileApiDoc = (fileName: string, secure: boolean) => {
 
   const fileString = readFileSync(fileName).toString();
 
-  const parts = fileString.split("/**" + EOL);
+  const parts = fileString.split(`/**${EOL}`);
 
   parts.forEach((part: any) => {
-    const keyValues = part.split(EOL + " */" + EOL)[0].split(EOL + " * @");
+    const keyValues = part.split(`${EOL} */${EOL}`)[0].split(`${EOL} * @`);
     if (keyValues[0]?.startsWith(" * @")) {
       keyValues[0] = keyValues[0].replace(" * @", "");
     }
@@ -206,9 +206,9 @@ const healthDocObj = (healthPath: string, livePath: string) => {
         params: [],
         bodyParams: [],
         success: [],
-        successExample: "Success Response:\n" + "     HTTP/1.1 200 OK\n" + "     {\n" + '       "check": "liveness"\n' + '       "status": "up"\n' + "     }",
+        successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "liveness"\n       "status": "up"\n     }`,
         error: "Server is not live, cannot reply to calls",
-        errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable",
+        errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable`,
       },
       {
         method: "get",
@@ -217,9 +217,9 @@ const healthDocObj = (healthPath: string, livePath: string) => {
         params: [],
         bodyParams: [],
         success: [],
-        successExample: "Success Response:\n" + "     HTTP/1.1 200 OK\n" + "     {\n" + '       "check": "readyness"\n' + '       "status": "ready"\n' + "     }",
+        successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "readyness"\n       "status": "ready"\n     }`,
         error: "Server is live but not yet ready",
-        errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable\n" + "     {\n" + '       "check": "readyness"\n' + '       "status": "not ready"\n' + "     }",
+        errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable\n     {\n       "check": "readyness"\n       "status": "not ready"\n     }`,
       },
     ],
   };
@@ -236,29 +236,29 @@ const statsDocObj = (statsPath: string) => {
         bodyParams: [],
         success: [],
         successExample:
-          "Success Response:\n" +
-          "     HTTP/1.1 200 OK\n" +
-          "     {\n" +
-          '       "message": "Request statistics",\n' +
-          '       "stats": {\n' +
-          '       "totalRequests": 7,\n' +
-          '       "statusCounts": {\n' +
-          '         "2xx": 4,\n' +
-          '         "4xx": 3\n' +
-          "       },\n" +
-          '       "pathCounts": {\n' +
-          '         "/": 1,\n' +
-          '         "/...": 1,\n' +
-          "         ...,\n" +
-          '         "/stats": 1\n' +
-          "       },\n" +
-          '       "lastRequestTime": "20XX-01-01T20:54:19.373Z",\n' +
-          '       "responseTimes": [5, 1, 0, 7, 7, 6, 0],\n' +
-          '       "avgResponseTime": 3.7142857142857144\n' +
-          "       }\n" +
-          "     }",
+          `Success Response:\n` +
+          `     HTTP/1.1 200 OK\n` +
+          `     {\n` +
+          `       "message": "Request statistics",\n` +
+          `       "stats": {\n` +
+          `       "totalRequests": 7,\n` +
+          `       "statusCounts": {\n` +
+          `         "2xx": 4,\n` +
+          `         "4xx": 3\n` +
+          `       },\n` +
+          `       "pathCounts": {\n` +
+          `         "/": 1,\n` +
+          `         "/...": 1,\n` +
+          `         ...,\n` +
+          `         "/stats": 1\n` +
+          `       },\n` +
+          `       "lastRequestTime": "20XX-01-01T20:54:19.373Z",\n` +
+          `       "responseTimes": [5, 1, 0, 7, 7, 6, 0],\n` +
+          `       "avgResponseTime": 3.7142857142857144\n` +
+          `       }\n` +
+          `     }`,
         error: "No stats available",
-        errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable",
+        errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable`,
       },
     ],
   };
@@ -268,7 +268,7 @@ const replaceMacro = (text: string, vars: any) => {
   let result = text;
   for (let varName in vars) {
     if (vars.hasOwnProperty(varName)) {
-      result = result.replace(new RegExp("{{" + varName + "}}", "gm"), vars[varName]);
+      result = result.replace(new RegExp(`{{${varName}}}`, "gm"), vars[varName]);
     }
   }
   return result;
