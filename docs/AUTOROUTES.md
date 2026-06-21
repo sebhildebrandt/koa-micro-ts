@@ -119,8 +119,30 @@ exports.detail_detail = async (ctx: any, next: any) => {
 }
 ```
 
-You of course can do it the same for `put`, `post`, and `delete` methods and
-this works up to three levels `/:id/:/id2/:id3`
+You of course can do it the same for `put`, `post`, and `delete` methods.
+There is **no depth limit** — every `detail` in the export name becomes the next
+param: `detail` → `:id`, the second → `:id2`, the third → `:id3`, and so on.
+
+### Mixing params and literal path segments
+
+The export name is split on `_`: the first token selects the HTTP method, every
+following token is appended as a path segment. A token `detail` becomes a
+param, any other token stays a **literal** segment. This lets you place ids
+anywhere in the path — not only at the end:
+
+```
+exports.delete_detail_address_detail   →  DELETE /:id/address/:id2
+exports.post_detail_orders             →  POST   /:id/orders
+exports.index_detail_address_detail    →  GET    /:id/address/:id2
+```
+
+So a single `customers/index.route.ts` can serve
+`GET /customers/:id/address/:id2` via `exports.index_detail_address_detail`,
+where `ctx.params.id` is the customer and `ctx.params.id2` the address.
+
+> Literal segments come from token names and therefore cannot contain `_`
+> (it is the separator). For multi-word or `kebab-case` segments use a
+> directory instead (see below).
 
 ### PUT endpoint
 
@@ -228,3 +250,8 @@ DIRECTORY-STRUCTURE                      will lead to                API-STRUCTU
               └─ index.route.ts                                                   └─ /:id2
                  (containing get/:id)
 ```
+
+This is the alternative to the export-name approach above and gives the same
+result: a `detail` directory becomes the next param, interleaved with the
+literal directory names. The param naming is shared across both: the first
+`detail` (directory or export token) is `:id`, the next `:id2`, then `:id3`, …

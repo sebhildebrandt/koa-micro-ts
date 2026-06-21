@@ -37,3 +37,8 @@ exports.index = async (ctx: any, next: any) => {
 exports.detail = async (ctx: any, next: any) => {
   ctx.body = ctx.params;
 };
+
+// interleaved literal + param segments → GET /api/v1/resource/:id/address/:id2
+exports.index_detail_address_detail = async (ctx: any, next: any) => {
+  ctx.body = ctx.params;
+};

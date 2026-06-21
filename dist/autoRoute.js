@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.autoRoute = void 0;
+exports.autoRoute = exports.routeFromExport = void 0;
 const router_1 = __importDefault(require("@koa/router"));
 const fs_1 = require("fs");
 const path_1 = require("path");
@@ -12,6 +12,39 @@ const jwt_1 = __importDefault(require("./jwt"));
 const log_1 = require("./log");
 const routerSuffixJs = '.route.js';
 const routerSuffixTs = '.route.ts';
+const heads = {
+    index: { method: 'get' },
+    list: { method: 'get' },
+    get: { method: 'get', seg: 'get' },
+    set: { method: 'get', seg: 'set' },
+    star: { method: 'get', seg: '*' },
+    detail: { method: 'get', seg: 'detail' },
+    post: { method: 'post' },
+    put: { method: 'put' },
+    delete: { method: 'delete' },
+};
+const routeFromExport = (baseUrl, key) => {
+    const tokens = key.split('_');
+    const head = heads[tokens[0]];
+    if (!head) {
+        return null;
+    }
+    let url = baseUrl;
+    if (head.seg) {
+        url = (0, path_1.join)(url, '/' + head.seg);
+    }
+    for (const token of tokens.slice(1)) {
+        url = (0, path_1.join)(url, '/' + token);
+    }
+    url = url.replace(/\\/g, '/');
+    let n = 0;
+    url = url.replace(/\/detail(?=\/|$)/g, () => {
+        n += 1;
+        return n === 1 ? '/:id' : '/:id' + n;
+    });
+    return { method: head.method, url };
+};
+exports.routeFromExport = routeFromExport;
 const readdirSyncRecursive = (filePath, allFiles) => {
     try {
         const stats = (0, fs_1.statSync)(filePath);
@@ -50,111 +83,27 @@ const autoRoute = async (app, routepath, mountpoint, auth) => {
                 docObj = (0, apiDoc_1.mergeDeep)(docObj, doc);
             }
             const obj = await import(fileName);
-            let method;
-            let url;
+            let baseUrl = relfile;
+            if (baseUrl.endsWith(routerSuffixJs)) {
+                baseUrl = baseUrl.substring(0, baseUrl.length - routerSuffixJs.length);
+            }
+            if (baseUrl.endsWith(routerSuffixTs)) {
+                baseUrl = baseUrl.substring(0, baseUrl.length - routerSuffixTs.length);
+            }
+            if ('index' === baseUrl.substr(baseUrl.length - 5)) {
+                baseUrl = baseUrl.substring(0, baseUrl.length - 5);
+            }
             for (const key in obj) {
-                url = relfile;
-                if (url.endsWith(routerSuffixJs)) {
-                    url = url.substring(url.length - routerSuffixJs.length, 0);
-                }
-                if (url.endsWith(routerSuffixTs)) {
-                    url = url.substring(url.length - routerSuffixTs.length, 0);
-                }
-                if ('index' === url.substr(url.length - 5)) {
-                    url = url.substring(url.length - 5, 0);
-                }
-                switch (key) {
-                    case 'list':
-                        method = 'get';
-                        break;
-                    case 'get':
-                        method = 'get';
-                        url = (0, path_1.join)(url, '/get');
-                        break;
-                    case 'detail':
-                        method = 'get';
-                        url = (0, path_1.join)(url, '/detail');
-                        break;
-                    case 'detail_detail':
-                        method = 'get';
-                        url = (0, path_1.join)(url, '/detail/detail');
-                        break;
-                    case 'detail_detail_detail':
-                        method = 'get';
-                        url = (0, path_1.join)(url, '/detail/detail/detail');
-                        break;
-                    case 'index':
-                        method = 'get';
-                        break;
-                    case 'star':
-                        method = 'get';
-                        url = (0, path_1.join)(url, '/*');
-                        break;
-                    case 'set':
-                        method = 'get';
-                        url = (0, path_1.join)(url, '/set');
-                        break;
-                    case 'post':
-                        method = 'post';
-                        break;
-                    case 'post_detail':
-                        method = 'post';
-                        url = (0, path_1.join)(url, '/detail');
-                        break;
-                    case 'post_detail_detail':
-                        method = 'post';
-                        url = (0, path_1.join)(url, '/detail/detail');
-                        break;
-                    case 'post_detail_detail_detail':
-                        method = 'post';
-                        url = (0, path_1.join)(url, '/detail/detail/detail');
-                        break;
-                    case 'put':
-                        method = 'put';
-                        break;
-                    case 'put_detail':
-                        method = 'put';
-                        url = (0, path_1.join)(url, '/detail');
-                        break;
-                    case 'put_detail_detail':
-                        method = 'put';
-                        url = (0, path_1.join)(url, '/detail/detail');
-                        break;
-                    case 'put_detail_detail_detail':
-                        method = 'put';
-                        url = (0, path_1.join)(url, '/detail/detail/detail');
-                        break;
-                    case 'delete_detail':
-                        method = 'delete';
-                        url = (0, path_1.join)(url, '/detail');
-                        break;
-                    case 'delete_detail_detail':
-                        method = 'delete';
-                        url = (0, path_1.join)(url, '/detail/detail');
-                        break;
-                    case 'delete_detail_detail_detail':
-                        method = 'delete';
-                        url = (0, path_1.join)(url, '/detail/detail/detail');
-                        break;
-                    default:
-                        method = '';
-                        url = '';
-                }
-                if (method) {
-                    url = url.replace(/\\/g, "/");
-                    url = url.replace('/detail', '/:id');
-                    url = url.replace('/detail', '/:id2');
-                    url = url.replace('/detail', '/:id3');
-                    url = url.replace('/detail', '/:id4');
-                    url = url.replace('/detail', '/:id5');
+                const route = (0, exports.routeFromExport)(baseUrl, key);
+                if (route) {
                     if (auth) {
-                        routes[method](url, jwt_1.default.middleware(), obj[key]);
+                        routes[route.method](route.url, jwt_1.default.middleware(), obj[key]);
                     }
                     else {
-                        routes[method](url, obj[key]);
+                        routes[route.method](route.url, obj[key]);
                     }
                     if (app && app.log && app.log.level && app.log.level === log_1.LogLevels.all) {
-                        app.log.note('       ' + mountpoint + url + '   ---   ' + method + ' - Function: ' + key, false, false);
+                        app.log.note('       ' + mountpoint + route.url + '   ---   ' + route.method + ' - Function: ' + key, false, false);
                     }
                 }
             }

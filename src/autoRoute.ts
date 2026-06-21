@@ -31,6 +31,59 @@ import { LogLevels } from './log';
 const routerSuffixJs = '.route.js';
 const routerSuffixTs = '.route.ts';
 
+// Maps the first token of an export name to its HTTP method and an optional
+// literal first segment. Kept identical to the historic behaviour for
+// backwards compatibility (`get` → `/get`, `set` → `/set`, `star` → `/*`).
+const heads: { [key: string]: { method: string; seg?: string } } = {
+  index: { method: 'get' },
+  list: { method: 'get' },
+  get: { method: 'get', seg: 'get' },
+  set: { method: 'get', seg: 'set' },
+  star: { method: 'get', seg: '*' },
+  detail: { method: 'get', seg: 'detail' },
+  post: { method: 'post' },
+  put: { method: 'put' },
+  delete: { method: 'delete' },
+};
+
+/**
+ * Turns an exported function name into an HTTP method + URL, relative to the
+ * file's base URL. The first token picks the method; every following token is
+ * appended as a path segment — `detail` becomes a route parameter, anything
+ * else stays a literal segment. This allows arbitrary depth and interleaving
+ * literal segments with params, e.g.:
+ *   delete_detail_address_detail → DELETE /<base>/:id/address/:id2
+ *   post_detail_orders           → POST   /<base>/:id/orders
+ * Returns null for unknown export names (they are ignored, as before).
+ */
+export const routeFromExport = (baseUrl: string, key: string): { method: string; url: string } | null => {
+  const tokens = key.split('_');
+  const head = heads[tokens[0]];
+  if (!head) {
+    return null;
+  }
+
+  let url = baseUrl;
+  if (head.seg) {
+    url = join(url, '/' + head.seg);
+  }
+  for (const token of tokens.slice(1)) {
+    url = join(url, '/' + token);
+  }
+  url = url.replace(/\\/g, '/');
+
+  // Replace each whole `/detail` segment (from the export name or a `detail`
+  // directory) with /:id, /:id2, /:id3, … — segment-exact so a literal like
+  // `/details` is left untouched.
+  let n = 0;
+  url = url.replace(/\/detail(?=\/|$)/g, () => {
+    n += 1;
+    return n === 1 ? '/:id' : '/:id' + n;
+  });
+
+  return { method: head.method, url };
+};
+
 const readdirSyncRecursive = (filePath: string, allFiles: string[]) => {
   try {
     const stats = statSync(filePath);
@@ -87,122 +140,31 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
       // const obj = require(fileName);
       const obj = await import(fileName);
 
-      let method: string;
-      let url: string;
+      // base URL derived from the file path: strip the .route suffix and a
+      // trailing `index` segment (per file, not per export).
+      let baseUrl = relfile;
+      if (baseUrl.endsWith(routerSuffixJs)) {
+        baseUrl = baseUrl.substring(0, baseUrl.length - routerSuffixJs.length);
+      }
+      if (baseUrl.endsWith(routerSuffixTs)) {
+        baseUrl = baseUrl.substring(0, baseUrl.length - routerSuffixTs.length);
+      }
+      if ('index' === baseUrl.substr(baseUrl.length - 5)) {
+        baseUrl = baseUrl.substring(0, baseUrl.length - 5);
+      }
 
-      // generate routes based
-      // on the exported methods
+      // generate routes based on the exported function names
       for (const key in obj) {
-        // if (obj.hasOwnProperty(key)) {
-        url = relfile;
-        if (url.endsWith(routerSuffixJs)) {
-          url = url.substring(url.length - routerSuffixJs.length, 0);
-        }
-        if (url.endsWith(routerSuffixTs)) {
-          url = url.substring(url.length - routerSuffixTs.length, 0);
-        }
-        if ('index' === url.substr(url.length - 5)) {
-          url = url.substring(url.length - 5, 0);
-        }
-
-        // "reserved" exports
-        // --if (~['name', 'prefix', 'engine', 'before', 'hidden'].indexOf(key)) continue;
-
-        // route exports
-        switch (key) {
-          case 'list':
-            method = 'get';
-            break;
-          case 'get':
-            method = 'get';
-            url = join(url, '/get');
-            break;
-          case 'detail':
-            method = 'get';
-            url = join(url, '/detail');
-            break;
-          case 'detail_detail':
-            method = 'get';
-            url = join(url, '/detail/detail');
-            break;
-          case 'detail_detail_detail':
-            method = 'get';
-            url = join(url, '/detail/detail/detail');
-            break;
-          case 'index':
-            method = 'get';
-            break;
-          case 'star':
-            method = 'get';
-            url = join(url, '/*');
-            break;
-          case 'set':
-            method = 'get';
-            url = join(url, '/set');
-            break;
-          case 'post':
-            method = 'post';
-            break;
-          case 'post_detail':
-            method = 'post';
-            url = join(url, '/detail');
-            break;
-          case 'post_detail_detail':
-            method = 'post';
-            url = join(url, '/detail/detail');
-            break;
-          case 'post_detail_detail_detail':
-            method = 'post';
-            url = join(url, '/detail/detail/detail');
-            break;
-          case 'put':
-            method = 'put';
-            break;
-          case 'put_detail':
-            method = 'put';
-            url = join(url, '/detail');
-            break;
-          case 'put_detail_detail':
-            method = 'put';
-            url = join(url, '/detail/detail');
-            break;
-          case 'put_detail_detail_detail':
-            method = 'put';
-            url = join(url, '/detail/detail/detail');
-            break;
-          case 'delete_detail':
-            method = 'delete';
-            url = join(url, '/detail');
-            break;
-          case 'delete_detail_detail':
-            method = 'delete';
-            url = join(url, '/detail/detail');
-            break;
-          case 'delete_detail_detail_detail':
-            method = 'delete';
-            url = join(url, '/detail/detail/detail');
-            break;
-          default:
-            // throw new Error('unrecognized route: ' + relfile + '.' + key);
-            method = '';
-            url = '';
-        }
-        if (method) {
-          url = url.replace(/\\/g, "/");
-          url = url.replace('/detail', '/:id');
-          url = url.replace('/detail', '/:id2');
-          url = url.replace('/detail', '/:id3');
-          url = url.replace('/detail', '/:id4');
-          url = url.replace('/detail', '/:id5');
+        const route = routeFromExport(baseUrl, key);
+        if (route) {
           if (auth) {
-            routes[method](url, jwt.middleware(), obj[key]);
+            routes[route.method](route.url, jwt.middleware(), obj[key]);
           } else {
-            routes[method](url, obj[key]);
+            routes[route.method](route.url, obj[key]);
           }
           if (app && app.log && app.log.level && app.log.level === LogLevels.all) {
-            app.log.note('       ' + mountpoint + url + '   ---   ' + method + ' - Function: ' + key, false, false);
+            app.log.note('       ' + mountpoint + route.url + '   ---   ' + route.method + ' - Function: ' + key, false, false);
           }
-          // }
         }
       }
     }
