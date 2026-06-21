@@ -1,5 +1,7 @@
 {
   "compilerOptions": {
+    "types": ["node"], // @types are no longer auto-discovered (see §1.6)
+    "rootDir": "./src",
     "target": "es2017",
     "module": "node16",
     "sourceMap": true,
@@ -7,15 +9,11 @@
     "strict": true,
     "noImplicitAny": true,
     "removeComments": false,
-    "baseUrl": ".",
+    "skipLibCheck": true,
     "paths": {
-      "*": [
-        "node_modules/*"
-      ],
-      "rootDirs": [
-        "./src"
-      ]
+      "*": ["./node_modules/*"],
+      "rootDirs": ["./src"],
     },
-    "esModuleInterop": true
-  }
+    "esModuleInterop": true,
+  },
 }

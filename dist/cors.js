@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = (options = {}) => {
     const defaultOptions = {
         allowMethods: ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'],
-        credentials: true,
+        credentials: false,
         maxAge: 3600
     };
     for (const key in defaultOptions) {
@@ -12,15 +12,25 @@ exports.default = (options = {}) => {
         }
     }
     return async (ctx, next) => {
+        const requestOrigin = ctx.get('Origin');
         let origin;
         if (typeof options.origin === 'function') {
             origin = options.origin(ctx);
         }
         else {
-            origin = options.origin || ctx.get('Access-Control-Allow-Origin') || '*';
+            origin = options.origin || requestOrigin || '*';
         }
         if (!origin) {
             return await next();
+        }
+        if (options.credentials === true) {
+            if (origin === '*') {
+                if (!requestOrigin) {
+                    return await next();
+                }
+                origin = requestOrigin;
+            }
+            ctx.set('Vary', 'Origin');
         }
         ctx.set('Access-Control-Allow-Methods', options.allowMethods.join(','));
         ctx.set('Access-Control-Allow-Origin', origin);

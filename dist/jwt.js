@@ -39,7 +39,7 @@ const init = (options) => {
 const middleware = () => {
     const opts = {
         secret: publicKey,
-        algorithm: config.algorithm
+        algorithms: [config.algorithm]
     };
     const middleWare = async (ctx, next) => {
         var _a;
@@ -103,7 +103,7 @@ const check = async (ctx) => {
     var _a;
     const opts = {
         secret: publicKey,
-        algorithm: config.algorithm
+        algorithms: [config.algorithm]
     };
     let token;
     let msg;

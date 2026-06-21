@@ -27,7 +27,7 @@
 export default (options: any = {}) => {
   const defaultOptions: any = {
     allowMethods: ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'],
-    credentials: true,
+    credentials: false,
     maxAge: 3600 // 1h
   };
 
@@ -39,14 +39,31 @@ export default (options: any = {}) => {
   }
 
   return async (ctx?: any, next?: any) => {
+    // request origin (the actual cross-origin source)
+    const requestOrigin = ctx.get('Origin');
+
     let origin;
     if (typeof options.origin === 'function') {
       origin = options.origin(ctx);
     } else {
-      origin = options.origin || ctx.get('Access-Control-Allow-Origin') || '*';
+      origin = options.origin || requestOrigin || '*';
     }
     if (!origin) {
       return await next();
+    }
+
+    // Credentials and a wildcard origin are mutually exclusive: browsers reject
+    // `Access-Control-Allow-Origin: *` together with credentials. If credentials
+    // are enabled, reflect only the concrete request origin, never '*'.
+    if (options.credentials === true) {
+      if (origin === '*') {
+        if (!requestOrigin) {
+          // no origin to reflect -> cannot answer safely with credentials
+          return await next();
+        }
+        origin = requestOrigin;
+      }
+      ctx.set('Vary', 'Origin');
     }
 
     // Access-Control-Allow-Methods

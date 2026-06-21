@@ -1,4 +1,3 @@
-/// <reference types="node" />
 import { ParameterizedContext } from "koa";
 import { Stats } from "fs";
 export interface KoaErrors {

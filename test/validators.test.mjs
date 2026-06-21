@@ -1,0 +1,68 @@
+// Basic checks for the standalone validators (src/validators.ts).
+import assert from 'node:assert/strict';
+import validatorsNs from '../dist/validators.js';
+// dist is CommonJS (esModuleInterop): the default export lands under `.default`.
+const validators = validatorsNs.default ?? validatorsNs;
+
+const ok = (v, msg) => assert.ok(v, msg);
+const no = (v, msg) => assert.ok(!v, msg);
+
+// email / url / ip
+ok(validators.isEmail('foo.bar@example.com'), 'email valid');
+no(validators.isEmail('foo@bar'), 'email missing tld');
+no(validators.isEmail('not-an-email'), 'email no @');
+ok(validators.isUrl('https://example.com/path?q=1'), 'url valid');
+ok(validators.isUrl('localhost'), 'url localhost');
+no(validators.isUrl('not a url'), 'url with space');
+assert.equal(validators.isIP('192.168.0.1'), 4, 'ipv4');
+assert.equal(validators.isIP('::1'), 6, 'ipv6');
+assert.equal(validators.isIP('nope'), 0, 'ip invalid');
+ok(validators.isIPv4('10.0.0.1'), 'isIPv4');
+ok(validators.isIPv6('::1'), 'isIPv6');
+ok(validators.isIPNet('10.0.0.1'), 'isIPNet');
+
+// strings / numbers
+ok(validators.isAlpha('abcXYZ'), 'alpha');
+no(validators.isAlpha('abc1'), 'alpha with digit');
+ok(validators.isAlphanumeric('abc123'), 'alphanumeric');
+no(validators.isAlphanumeric('abc-1'), 'alphanumeric with dash');
+ok(validators.isNumeric('-42'), 'numeric negative');
+no(validators.isNumeric('4.2'), 'numeric rejects float');
+assert.equal(validators.isInt('42'), true, 'isInt');
+assert.equal(validators.isInt('4.2'), false, 'isInt float');
+ok(validators.isDecimal('4.2'), 'decimal');
+ok(validators.isHex('ff00aa'), 'hex');
+no(validators.isHex('gg'), 'hex invalid');
+ok(validators.isLowercase('abc123'), 'lowercase');
+ok(validators.isUppercase('ABC123'), 'uppercase');
+
+// uuid
+ok(validators.isUUID('9b89b4d7-3e21-4ee0-8cde-06e8472c91ea', 4), 'uuid v4');
+no(validators.isUUID('not-a-uuid', 4), 'uuid invalid');
+
+// helpers
+assert.equal(validators.len('abc', 2, 4), true, 'len in range');
+assert.equal(validators.len('a', 2), false, 'len too short');
+ok(validators.equals(1, 1), 'equals');
+no(validators.equals(1, 2), 'equals differ');
+ok(validators.contains('hello', 'ell'), 'contains');
+ok(validators.notContains('hello', 'xyz'), 'notContains');
+ok(validators.notNull('x'), 'notNull');
+ok(validators.isNull(''), 'isNull');
+ok(validators.notEmpty('x'), 'notEmpty');
+no(validators.notEmpty('   '), 'notEmpty whitespace');
+ok(validators.min('5', 3), 'min');
+no(validators.min('2', 3), 'min below');
+ok(validators.max('5', 10), 'max');
+
+// credit card (Luhn)
+ok(validators.isCreditCard('4111111111111111'), 'valid visa test number');
+no(validators.isCreditCard('4111111111111112'), 'fails Luhn');
+
+// sanitizers
+assert.equal(validators.strip('  hi  '), 'hi', 'strip trims');
+assert.equal(validators.stripTags('<b>hi</b>'), 'hi', 'stripTags');
+assert.equal(validators.sanitize('a";b\\c'), 'abc', 'sanitize removes unsafe chars');
+assert.equal(validators.sanitize('a..b'), 'ab', 'sanitize removes path traversal');
+
+console.log('validators: passed');

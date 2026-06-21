@@ -1,4 +1,3 @@
-/// <reference types="koa__router" />
 import Router from '@koa/router';
 import Application from 'koa';
 import { BodyParserOptions, FallbackOptions, KoaErrors, StaticServeOptions } from './app.interface';
@@ -24,7 +23,7 @@ declare class KoaMicro extends Application {
     apiDocObj: any;
     health: (options?: HealthOptions) => void;
     stats: (statsPath?: string) => void;
-    newRouter: (prefix?: string) => Router<Application.DefaultState, Application.DefaultContext>;
+    newRouter: (prefix?: string) => import("@koa/router").RouterWithMethods<string, Application.DefaultState, Application.DefaultContext>;
     useRouter: (router: Router) => void;
     cors: (options?: any) => void;
     jwt: (options?: any) => {

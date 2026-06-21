@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.serve = void 0;
+exports.serve = serve;
 const path_1 = require("path");
 const send = require("koa-send");
 function serve(root, opts) {
@@ -38,5 +38,4 @@ function serve(root, opts) {
         }
     };
 }
-exports.serve = serve;
 //# sourceMappingURL=static.js.map

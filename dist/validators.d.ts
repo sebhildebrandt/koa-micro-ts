@@ -21,7 +21,7 @@ declare const validator: {
     isDecimal(str: string): false | RegExpMatchArray | null;
     isDivisibleBy(str: string, n: number): boolean;
     notNull(str: string): boolean;
-    isNull(str: string): boolean;
+    isNull(str: string): str is "";
     notEmpty(str: string): boolean;
     equals(a: any, b: any): boolean;
     contains(str: string, elem: string): boolean;
@@ -35,7 +35,7 @@ declare const validator: {
     isBefore(str: string, date: Date | string): boolean;
     min(str: string, val: number): boolean;
     max(str: string, val: number): boolean;
-    isArray(str: string): boolean;
+    isArray(str: string): str is never;
     isCreditCard(str: string): string | null;
     sanitize(str: string): string;
     strip: (str: string) => string;

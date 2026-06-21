@@ -68,7 +68,7 @@ const middleware = () => {
 
   const opts: any = {
     secret: publicKey,
-    algorithm: config.algorithm
+    algorithms: [config.algorithm]
   };
 
   const middleWare = async (ctx: any, next: any) => {
@@ -137,7 +137,7 @@ const check = async (ctx: any) => {
   const opts: any = {
     // debug: 1,
     secret: publicKey,
-    algorithm: config.algorithm
+    algorithms: [config.algorithm]
   };
   let token;
   let msg;

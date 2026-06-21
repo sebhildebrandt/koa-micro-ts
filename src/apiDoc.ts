@@ -1,9 +1,8 @@
-import { readFileSync } from 'fs';
-import { EOL } from 'os';
+import { readFileSync } from "node:fs";
+import { EOL } from "node:os";
 
-let html = '';
 const mergeDeep = (target: any, source: any): any => {
-  for (let key in source) {
+  for (const key in source) {
     if (target.hasOwnProperty(key)) {
       target[key] = [...target[key], ...source[key]];
     } else {
@@ -13,19 +12,9 @@ const mergeDeep = (target: any, source: any): any => {
   return target;
 };
 
-const orderObj = (unordered: any) => {
-  return Object.keys(unordered).sort().reduce(
-    (obj: any, key: string) => {
-      obj[key] = unordered[key];
-      return obj;
-    },
-    {}
-  );
-};
-
 const compareApi = (a: any, b: any) => {
-  const aPath = a.path.replace(/{/g, '-');
-  const bPath = b.path.replace(/{/g, '-');
+  const aPath = a.path.replace(/{/g, "-");
+  const bPath = b.path.replace(/{/g, "-");
   if (aPath < bPath) {
     return -1;
   }
@@ -41,9 +30,8 @@ const compareApi = (a: any, b: any) => {
   return 0;
 };
 
-
 const orderApiObj = (apiObj: any) => {
-  for (let key in apiObj) {
+  for (const key in apiObj) {
     apiObj[key] = apiObj[key].sort(compareApi);
   }
   return apiObj;
@@ -51,43 +39,46 @@ const orderApiObj = (apiObj: any) => {
 
 const parseParamValue = (value: string, secure: boolean): any => {
   let param: any = {};
-  let parts = value.split(/(\s+)/).filter((e) => { return e.trim().length > 0; });
-  let group = '';
-  if (parts[0].indexOf('(') > -1 && parts[0].indexOf(')') > parts[0].indexOf('(')) { // group
-    group = parts[0].replace(/.*\(|\).*/g, '');
+  const parts = value.split(/(\s+)/).filter((e) => {
+    return e.trim().length > 0;
+  });
+  let group = "";
+  if (parts[0].indexOf("(") > -1 && parts[0].indexOf(")") > parts[0].indexOf("(")) {
+    // group
+    group = parts[0].replace(/.*\(|\).*/g, "");
     parts.shift();
   }
-  if (parts[0].indexOf('{') > -1 && parts[0].indexOf('}') > parts[0].indexOf('{')) {
+  if (parts[0].indexOf("{") > -1 && parts[0].indexOf("}") > parts[0].indexOf("{")) {
     // type
-    const paramType = parts[0].replace(/.*\{|\}.*/g, '');
+    const paramType = parts[0].replace(/.*\{|\}.*/g, "");
     parts.shift();
 
     // optional / mandatory param
-    let paramStr = '';
-    let paramDefault = '';
+    let paramStr = "";
+    let paramDefault = "";
     let mandatory = true;
 
-    if (parts[0].indexOf('[') > -1 && parts[0].indexOf(']') > parts[0].indexOf('[')) {
-      paramStr = parts[0].replace(/.*\[|\].*/g, '');
+    if (parts[0].indexOf("[") > -1 && parts[0].indexOf("]") > parts[0].indexOf("[")) {
+      paramStr = parts[0].replace(/.*\[|\].*/g, "");
       mandatory = false;
     } else {
       paramStr = parts[0];
     }
-    if (paramStr.indexOf('=') > -1) {
-      const paramParts = paramStr.split('=');
+    if (paramStr.indexOf("=") > -1) {
+      const paramParts = paramStr.split("=");
       paramStr = paramParts[0];
       paramDefault = paramParts[1];
     }
     parts.shift();
     // Description
-    const description = parts.join(' ');
+    const description = parts.join(" ");
     param = {
       group,
       type: paramType,
       name: paramStr,
       mandatory,
       default: paramDefault,
-      description
+      description,
     };
   }
 
@@ -95,27 +86,34 @@ const parseParamValue = (value: string, secure: boolean): any => {
 };
 const parseKeyValue = (keyValues: string[], secure: boolean): any => {
   const res: any = {};
-  keyValues.forEach(keyValue => {
-    const parts = keyValue.split(' ');
+  keyValues.forEach((keyValue) => {
+    const parts = keyValue.split(" ");
     if (parts.length > 1) {
       let key: string;
-      key = parts.length > 1 ? parts.shift() ?? '' : '';
-      let value = parts.join(' ').replace(/\n \*\n/g, '\n').replace(/\n \*/g, '\n');
-      if (value.endsWith('\n *')) { value = value.substring(0, value.length - 4); }
-      if (value.endsWith('\n')) { value = value.substring(0, value.length - 1); }
+      key = parts.length > 1 ? (parts.shift() ?? "") : "";
+      let value = parts
+        .join(" ")
+        .replace(/\n \*\n/g, "\n")
+        .replace(/\n \*/g, "\n");
+      if (value.endsWith("\n *")) {
+        value = value.substring(0, value.length - 4);
+      }
+      if (value.endsWith("\n")) {
+        value = value.substring(0, value.length - 1);
+      }
       if (key && value) {
-        if (key === 'apiParam') {
-          if (!res.apiParams || !res.apiParams.length) {
+        if (key === "apiParam") {
+          if (!res.apiParams?.length) {
             res.apiParams = [];
           }
           res.apiParams.push(parseParamValue(value, secure));
-        } else if (key === 'apiBody') {
-          if (!res.apiBody || !res.apiBody.length) {
+        } else if (key === "apiBody") {
+          if (!res.apiBody?.length) {
             res.apiBody = [];
           }
           res.apiBody.push(parseParamValue(value, secure));
-        } else if (key === 'apiSuccess') {
-          if (!res.apiSuccess || !res.apiSuccess.length) {
+        } else if (key === "apiSuccess") {
+          if (!res.apiSuccess?.length) {
             res.apiSuccess = [];
           }
           res.apiSuccess.push(parseParamValue(value, secure));
@@ -133,35 +131,39 @@ const parseFileApiDoc = (fileName: string, secure: boolean) => {
 
   const fileString = readFileSync(fileName).toString();
 
-  const parts = fileString.split('/**' + EOL);
+  const parts = fileString.split("/**" + EOL);
 
   parts.forEach((part: any) => {
-    const keyValues = part.split(EOL + ' */' + EOL)[0].split(EOL + ' * @');
-    if (keyValues[0]?.startsWith(' * @')) { keyValues[0] = keyValues[0].replace(' * @', ''); };
+    const keyValues = part.split(EOL + " */" + EOL)[0].split(EOL + " * @");
+    if (keyValues[0]?.startsWith(" * @")) {
+      keyValues[0] = keyValues[0].replace(" * @", "");
+    }
     const parsedKeyValues = parseKeyValue(keyValues, secure);
 
-    const apiGroup = parsedKeyValues.apiGroup || '-';
-    const api = parsedKeyValues.api || '';
+    const apiGroup = parsedKeyValues.apiGroup || "-";
+    const api = parsedKeyValues.api || "";
     const apiObj: any = {};
     if (api) {
-      const apiParts = api.trim().split(' ');
+      const apiParts = api.trim().split(" ");
       // method
-      const methodPart = apiParts[0] && apiParts[0].indexOf('}') > -1 ? 0 : (apiParts[1]?.indexOf('}') > -1 ? 1 : -1);
-      const method = methodPart > -1 ? apiParts[methodPart].replace('{', '').replace('}', '').trim() : '';
+      const methodPart = apiParts[0] && apiParts[0].indexOf("}") > -1 ? 0 : apiParts[1]?.indexOf("}") > -1 ? 1 : -1;
+      const method = methodPart > -1 ? apiParts[methodPart].replace("{", "").replace("}", "").trim() : "";
       apiObj.method = method;
       // path
-      apiObj.path = apiParts[methodPart + 1] ? apiParts[methodPart + 1] : '';
+      apiObj.path = apiParts[methodPart + 1] ? apiParts[methodPart + 1] : "";
       // description
       apiParts.shift();
       apiParts.shift();
-      if (methodPart > 0) { apiParts.shift(); }
-      apiObj.description = apiParts.join(' ');
+      if (methodPart > 0) {
+        apiParts.shift();
+      }
+      apiObj.description = apiParts.join(" ");
 
       // secure
       apiObj.secure = secure;
 
       // apiName
-      apiObj.name = parsedKeyValues.apiName || '';
+      apiObj.name = parsedKeyValues.apiName || "";
 
       // apiParams
       apiObj.params = parsedKeyValues.apiParams ? parsedKeyValues.apiParams : [];
@@ -176,13 +178,13 @@ const parseFileApiDoc = (fileName: string, secure: boolean) => {
       apiObj.success = parsedKeyValues.apiSuccess ? parsedKeyValues.apiSuccess : [];
 
       // apiSuccessExample
-      apiObj.successExample = parsedKeyValues.apiSuccessExample ? parsedKeyValues.apiSuccessExample : '';
+      apiObj.successExample = parsedKeyValues.apiSuccessExample ? parsedKeyValues.apiSuccessExample : "";
 
       // apiError
-      apiObj.error = parsedKeyValues.apiError ? parsedKeyValues.apiError : '';
+      apiObj.error = parsedKeyValues.apiError ? parsedKeyValues.apiError : "";
 
       // apiErrorExample
-      apiObj.errorExample = parsedKeyValues.apiErrorExample ? parsedKeyValues.apiErrorExample : '';
+      apiObj.errorExample = parsedKeyValues.apiErrorExample ? parsedKeyValues.apiErrorExample : "";
 
       if (!(apiGroup in apiDoc)) {
         apiDoc[apiGroup] = [];
@@ -198,44 +200,28 @@ const healthDocObj = (healthPath: string, livePath: string) => {
   return {
     Health: [
       {
-        method: 'get',
+        method: "get",
         path: livePath,
-        description: 'Liveness endpoint (server live)',
+        description: "Liveness endpoint (server live)",
         params: [],
         bodyParams: [],
         success: [],
-        successExample: 'Success Response:\n' +
-          '     HTTP/1.1 200 OK\n' +
-          '     {\n' +
-          '       "check": "liveness"\n' +
-          '       "status": "up"\n' +
-          '     }',
-        error: 'Server is not live, cannot reply to calls',
-        errorExample: 'Error-Response:\n' +
-          '     HTTP/1.1 503 Service unavailable'
+        successExample: "Success Response:\n" + "     HTTP/1.1 200 OK\n" + "     {\n" + '       "check": "liveness"\n' + '       "status": "up"\n' + "     }",
+        error: "Server is not live, cannot reply to calls",
+        errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable",
       },
       {
-        method: 'get',
+        method: "get",
         path: healthPath,
-        description: 'Readiness endpoint (all ready)',
+        description: "Readiness endpoint (all ready)",
         params: [],
         bodyParams: [],
         success: [],
-        successExample: 'Success Response:\n' +
-          '     HTTP/1.1 200 OK\n' +
-          '     {\n' +
-          '       "check": "readyness"\n' +
-          '       "status": "ready"\n' +
-          '     }',
-        error: 'Server is live but not yet ready',
-        errorExample: 'Error-Response:\n' +
-          '     HTTP/1.1 503 Service unavailable\n' +
-          '     {\n' +
-          '       "check": "readyness"\n' +
-          '       "status": "not ready"\n' +
-          '     }'
-      }
-    ]
+        successExample: "Success Response:\n" + "     HTTP/1.1 200 OK\n" + "     {\n" + '       "check": "readyness"\n' + '       "status": "ready"\n' + "     }",
+        error: "Server is live but not yet ready",
+        errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable\n" + "     {\n" + '       "check": "readyness"\n' + '       "status": "not ready"\n' + "     }",
+      },
+    ],
   };
 };
 
@@ -243,38 +229,38 @@ const statsDocObj = (statsPath: string) => {
   return {
     Stats: [
       {
-        method: 'get',
+        method: "get",
         path: statsPath,
-        description: 'Request stats for micro service',
+        description: "Request stats for micro service",
         params: [],
         bodyParams: [],
         success: [],
-        successExample: 'Success Response:\n' +
-          '     HTTP/1.1 200 OK\n' +
-          '     {\n' +
+        successExample:
+          "Success Response:\n" +
+          "     HTTP/1.1 200 OK\n" +
+          "     {\n" +
           '       "message": "Request statistics",\n' +
           '       "stats": {\n' +
           '       "totalRequests": 7,\n' +
           '       "statusCounts": {\n' +
           '         "2xx": 4,\n' +
           '         "4xx": 3\n' +
-          '       },\n' +
+          "       },\n" +
           '       "pathCounts": {\n' +
           '         "/": 1,\n' +
           '         "/...": 1,\n' +
-          '         ...,\n' +
+          "         ...,\n" +
           '         "/stats": 1\n' +
-          '       },\n' +
+          "       },\n" +
           '       "lastRequestTime": "20XX-01-01T20:54:19.373Z",\n' +
           '       "responseTimes": [5, 1, 0, 7, 7, 6, 0],\n' +
           '       "avgResponseTime": 3.7142857142857144\n' +
-          '       }\n' +
-          '     }',
-        error: 'No stats available',
-        errorExample: 'Error-Response:\n' +
-          '     HTTP/1.1 503 Service unavailable'
-      }
-    ]
+          "       }\n" +
+          "     }",
+        error: "No stats available",
+        errorExample: "Error-Response:\n" + "     HTTP/1.1 503 Service unavailable",
+      },
+    ],
   };
 };
 
@@ -282,14 +268,14 @@ const replaceMacro = (text: string, vars: any) => {
   let result = text;
   for (let varName in vars) {
     if (vars.hasOwnProperty(varName)) {
-      result = result.replace(new RegExp('{{' + varName + '}}', "gm"), vars[varName]);
+      result = result.replace(new RegExp("{{" + varName + "}}", "gm"), vars[varName]);
     }
   }
-  return (result);
+  return result;
 };
 
 const createHtml = (apiDocObj: any) => {
-  let html = '';
+  let html = "";
   apiDocObj = orderApiObj(apiDocObj);
 
   const htmlBody = `
@@ -694,56 +680,72 @@ const createHtml = (apiDocObj: any) => {
   const htmlDefault = ` <span class='param-default'>default: {{DEFAULTVALUE}}</span>`;
 
   let id = 1;
-  let groups = '';
-  for (let varName in apiDocObj) { // GROUP LEVEL
+  let groups = "";
+  for (let varName in apiDocObj) {
+    // GROUP LEVEL
     if (apiDocObj.hasOwnProperty(varName)) {
       const groupObj = apiDocObj[varName];
-      let tabs = '';
-      groupObj.forEach((endpoint: any) => { // TABS LEVEL
+      let tabs = "";
+      groupObj.forEach((endpoint: any) => {
+        // TABS LEVEL
 
-        let params = '';
+        let params = "";
         // params
         if (endpoint.params?.length) {
-          let queryParams = '';
+          let queryParams = "";
           endpoint.params.forEach((queryParam: any) => {
-            let description = queryParam.description ? queryParam.description : '';
-            if (!queryParam.mandatory) { description += htmlOptional; }
-            if (queryParam.default) { description += replaceMacro(htmlDefault, { DEFAULTVALUE: queryParam.default }); }
-            queryParams = queryParams + replaceMacro(htmlParamLines, {
-              NAME: queryParam.name ? queryParam.name : '',
-              TYPE: queryParam.type ? queryParam.type : '',
-              DESCRIPTION: description
-            });
+            let description = queryParam.description ? queryParam.description : "";
+            if (!queryParam.mandatory) {
+              description += htmlOptional;
+            }
+            if (queryParam.default) {
+              description += replaceMacro(htmlDefault, { DEFAULTVALUE: queryParam.default });
+            }
+            queryParams =
+              queryParams +
+              replaceMacro(htmlParamLines, {
+                NAME: queryParam.name ? queryParam.name : "",
+                TYPE: queryParam.type ? queryParam.type : "",
+                DESCRIPTION: description,
+              });
           });
-          params = replaceMacro(htmlParams, { PARAMTYPE: endpoint.method.toLowerCase() === 'get' ? 'Query Parameters' : 'Body Parameters', PARAMS: queryParams });
+          params = replaceMacro(htmlParams, { PARAMTYPE: endpoint.method.toLowerCase() === "get" ? "Query Parameters" : "Body Parameters", PARAMS: queryParams });
         }
 
         // bodyparams
         if (endpoint.bodyParams?.length) {
-          let bodyParams = '';
+          let bodyParams = "";
           endpoint.bodyParams.forEach((bodyParam: any) => {
-            let description = bodyParam.description ? bodyParam.description : '';
-            if (!bodyParam.mandatory) { description += htmlOptional; }
-            if (bodyParam.default) { description += replaceMacro(htmlDefault, { DEFAULTVALUE: bodyParam.default }); }
-            bodyParams = bodyParams + replaceMacro(htmlParamLines, {
-              NAME: bodyParam.name ? bodyParam.name : '',
-              TYPE: bodyParam.type ? bodyParam.type : '',
-              DESCRIPTION: description
-            });
+            let description = bodyParam.description ? bodyParam.description : "";
+            if (!bodyParam.mandatory) {
+              description += htmlOptional;
+            }
+            if (bodyParam.default) {
+              description += replaceMacro(htmlDefault, { DEFAULTVALUE: bodyParam.default });
+            }
+            bodyParams =
+              bodyParams +
+              replaceMacro(htmlParamLines, {
+                NAME: bodyParam.name ? bodyParam.name : "",
+                TYPE: bodyParam.type ? bodyParam.type : "",
+                DESCRIPTION: description,
+              });
           });
-          params = replaceMacro(htmlParams, { PARAMTYPE: 'Body Parameters', PARAMS: bodyParams });
+          params = replaceMacro(htmlParams, { PARAMTYPE: "Body Parameters", PARAMS: bodyParams });
         }
 
         // success
-        let success = '';
+        let success = "";
         if (endpoint.success?.length) {
-          let successParams = '';
+          let successParams = "";
           endpoint.success.forEach((successParam: any) => {
-            successParams = successParams + replaceMacro(htmlParamLines, {
-              NAME: successParam.name ? successParam.name : '',
-              TYPE: successParam.type ? successParam.type : '',
-              DESCRIPTION: successParam.description ? successParam.description : '',
-            });
+            successParams =
+              successParams +
+              replaceMacro(htmlParamLines, {
+                NAME: successParam.name ? successParam.name : "",
+                TYPE: successParam.type ? successParam.type : "",
+                DESCRIPTION: successParam.description ? successParam.description : "",
+              });
           });
           success = replaceMacro(htmlSuccess, { SUCCESSPARAMS: successParams });
         }
@@ -751,24 +753,23 @@ const createHtml = (apiDocObj: any) => {
         //
         const macroVars = {
           ID: id,
-          METHODSMALL: endpoint.method ? endpoint.method.toLowerCase() : '',
-          METHOD: endpoint.method ? endpoint.method.toUpperCase() : '',
-          PATH: endpoint.path ? endpoint.path : '',
-          DESCRIPTION: endpoint.description ? endpoint.description : '',
-          LOCK: endpoint.secure ? htmlLock : '',
+          METHODSMALL: endpoint.method ? endpoint.method.toLowerCase() : "",
+          METHOD: endpoint.method ? endpoint.method.toUpperCase() : "",
+          PATH: endpoint.path ? endpoint.path : "",
+          DESCRIPTION: endpoint.description ? endpoint.description : "",
+          LOCK: endpoint.secure ? htmlLock : "",
           PARAMS: params,
-          PARAMSEXAMPLE: endpoint.paramsExample ? replaceMacro(htmlParamsExample, { PARAMSEXAMPLE: endpoint.paramsExample }) : '',
+          PARAMSEXAMPLE: endpoint.paramsExample ? replaceMacro(htmlParamsExample, { PARAMSEXAMPLE: endpoint.paramsExample }) : "",
           SUCCESS: success,
-          SUCCESSEXAMPLE: endpoint.successExample ? replaceMacro(htmlSuccessExample, { SUCCESSEXAMPLE: endpoint.successExample }) : '',
-          ERROR: endpoint.error ? replaceMacro(htmlError, { ERROR: endpoint.error }) : '',
-          ERROREXAMPLE: endpoint.errorExample ? replaceMacro(htmlErrorExample, { ERROREXAMPLE: endpoint.errorExample }) : ''
+          SUCCESSEXAMPLE: endpoint.successExample ? replaceMacro(htmlSuccessExample, { SUCCESSEXAMPLE: endpoint.successExample }) : "",
+          ERROR: endpoint.error ? replaceMacro(htmlError, { ERROR: endpoint.error }) : "",
+          ERROREXAMPLE: endpoint.errorExample ? replaceMacro(htmlErrorExample, { ERROREXAMPLE: endpoint.errorExample }) : "",
         };
         tabs = tabs + replaceMacro(htmlTab, macroVars);
 
         id++;
       });
       groups = groups + replaceMacro(htmlGroup, { GROUPLABEL: varName, TABS: tabs });
-
     }
   }
 
@@ -777,7 +778,4 @@ const createHtml = (apiDocObj: any) => {
   return html;
 };
 
-export {
-  createHtml, healthDocObj, mergeDeep, parseFileApiDoc, statsDocObj
-};
-
+export { createHtml, healthDocObj, mergeDeep, parseFileApiDoc, statsDocObj };
