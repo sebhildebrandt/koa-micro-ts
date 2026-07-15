@@ -1,6 +1,6 @@
 {
   "name": "koa-micro-ts",
-  "version": "4.1.1",
+  "version": "5.0.0",
   "description": "Microservice Typescript Framework - based on koa",
   "main": "dist/index.js",
   "scripts": {
@@ -58,7 +58,7 @@
     "@types/node": "^26.0.0",
     "@types/koa__router": "^12.0.5"
   },
-  "engines" : { 
-    "node" : ">=18.0.0"
-  }  
+  "engines": {
+    "node": ">=18.0.0"
+  }
 }
