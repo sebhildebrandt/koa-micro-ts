@@ -20,6 +20,7 @@
 // ==================================================================================
 
 export default (alias?: any) => {
+  alias = alias || {};
   function isNumeric(n: any) {
     return !isNaN(parseFloat(n)) && isFinite(n);
   }

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.requestStatsMiddleware = exports.requestStats = void 0;
 const average = (arr) => { return arr.reduce((p, c) => p + c, 0) / arr.length; };
+const MAX_TRACKED_PATHS = 1000;
 const requestStats = {
     totalRequests: 0,
     statusCounts: {},
@@ -24,7 +25,12 @@ const requestStatsMiddleware = async (ctx, next) => {
     requestStats.avgResponseTime = average(requestStats.responseTimes);
     requestStats.statusCounts[statustype] = (requestStats.statusCounts[statustype] || 0) + 1;
     const path = ctx.path;
-    requestStats.pathCounts[path] = (requestStats.pathCounts[path] || 0) + 1;
+    if (requestStats.pathCounts[path] !== undefined || Object.keys(requestStats.pathCounts).length < MAX_TRACKED_PATHS) {
+        requestStats.pathCounts[path] = (requestStats.pathCounts[path] || 0) + 1;
+    }
+    else {
+        requestStats.pathCounts['(other)'] = (requestStats.pathCounts['(other)'] || 0) + 1;
+    }
     requestStats.lastRequestTime = new Date().toISOString();
 };
 exports.requestStatsMiddleware = requestStatsMiddleware;

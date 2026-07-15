@@ -20,9 +20,10 @@ declare class KoaMicro extends Application {
     gracefulShutdown: (options?: {}) => void;
     static: (filePath: string, opts?: StaticServeOptions) => void;
     apiDoc: string;
+    apiDocAuth: boolean;
     apiDocObj: any;
     health: (options?: HealthOptions) => void;
-    stats: (statsPath?: string) => void;
+    stats: (statsPath?: string, auth?: boolean) => void;
     newRouter: (prefix?: string) => import("@koa/router").RouterWithMethods<string, Application.DefaultState, Application.DefaultContext>;
     useRouter: (router: Router) => void;
     cors: (options?: any) => void;

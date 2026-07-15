@@ -18,3 +18,11 @@ In case of an uncatched error, the server responds with this JSON object (sample
 ```
 
 If logging is enabled, this message is also logged as a `logLevel.error` [LOGGER.md](LOGGER.md)
+
+### Production behavior
+
+For server errors (status 5xx) the response body only contains a generic
+`Internal Server Error` message unless the app runs in development mode
+(`app.development`) or the error explicitly sets `expose: true` (Koa
+convention, e.g. via `ctx.throw`). Full error details are always written to the
+log. Client errors (4xx) are returned unchanged.

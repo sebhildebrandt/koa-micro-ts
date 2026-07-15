@@ -42,6 +42,7 @@ class KoaMicro extends koa_1.default {
             this.use((0, static_1.serve)(filePath, opts));
         };
         this.apiDoc = '';
+        this.apiDocAuth = false;
         this.apiDocObj = {};
         this.health = (options) => {
             const router = new router_1.default();
@@ -118,16 +119,22 @@ class KoaMicro extends koa_1.default {
                 this.apiDocObj = (0, apiDoc_1.mergeDeep)(this.apiDocObj, healthDoc);
             }
         };
-        this.stats = (statsPath = '/stats') => {
+        this.stats = (statsPath = '/stats', auth = false) => {
             this.use(requestStats_1.requestStatsMiddleware);
             const router = new router_1.default();
-            router.get(statsPath, (ctx) => {
+            const handler = (ctx) => {
                 ctx.body = {
                     message: "Request statistics",
                     stats: requestStats_1.requestStats
                 };
                 ctx.status = 200;
-            });
+            };
+            if (auth) {
+                router.get(statsPath, jwt_1.default.middleware(), handler);
+            }
+            else {
+                router.get(statsPath, handler);
+            }
             this.use(router.routes());
             if (this.apiDoc) {
                 const statsDoc = (0, apiDoc_1.statsDocObj)(statsPath);
@@ -154,10 +161,16 @@ class KoaMicro extends koa_1.default {
         this.start = (port) => {
             if (this.apiDoc) {
                 const router = new router_1.default();
-                router.get(this.apiDoc, async (ctx) => {
+                const handler = async (ctx) => {
                     ctx.status = 200;
                     ctx.body = (0, apiDoc_1.createHtml)(this.apiDocObj);
-                });
+                };
+                if (this.apiDocAuth) {
+                    router.get(this.apiDoc, jwt_1.default.middleware(), handler);
+                }
+                else {
+                    router.get(this.apiDoc, handler);
+                }
                 this
                     .use(router.routes())
                     .use(router.allowedMethods());
@@ -181,18 +194,27 @@ class KoaMicro extends koa_1.default {
                 if (err === null) {
                     err = {};
                 }
-                const status = err.status || 500;
+                let status = Number.isInteger(err.status) ? err.status : 500;
+                if (status < 400 || status > 599) {
+                    status = 500;
+                }
                 const code = err.code || -1;
                 const message = err.message || 'Error';
                 const description = err.description || '';
                 this.log.error(`Status: ${status}, Code: ${code}, Message: ${message}, Description: ${description}`);
+                const expose = this.development || err.expose === true || status < 500;
                 ctx.status = status;
                 ctx.type = 'application/json';
-                ctx.body = JSON.stringify({
+                ctx.body = JSON.stringify(expose ? {
                     status,
                     code,
                     message,
                     description
+                } : {
+                    status,
+                    code: -1,
+                    message: 'Internal Server Error',
+                    description: ''
                 });
             }
         };
@@ -222,18 +244,19 @@ class KoaMicro extends koa_1.default {
             const start = ctx[Symbol.for('request-received.startTime')]
                 ? ctx[Symbol.for('request-received.startTime')].getTime()
                 : Date.now();
+            const url = String(ctx.originalUrl).replace(/[\u0000-\u001f\u007f]/g, '');
             try {
-                this.log.http(`  <-- ${ctx.method} ${ctx.originalUrl}`);
+                this.log.http(`  <-- ${ctx.method} ${url}`);
                 await next();
                 if (ctx.status < 400) {
-                    this.log.http(`  --> ${ctx.method} ${ctx.originalUrl} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
+                    this.log.http(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
                 }
                 else {
-                    this.log.error(`  --> ${ctx.method} ${ctx.originalUrl} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
+                    this.log.error(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
                 }
             }
             catch (err) {
-                this.log.error(`  xxx ${ctx.method} ${ctx.originalUrl} ${err.status || 500} ${time(start)}`);
+                this.log.error(`  xxx ${ctx.method} ${url} ${err.status || 500} ${time(start)}`);
                 throw err;
             }
         };
@@ -241,6 +264,9 @@ class KoaMicro extends koa_1.default {
     apiHistoryFallbackMiddleware(options) {
         const staticPath = this.staticPath;
         return function (ctx, next) {
+            if (!staticPath) {
+                return next();
+            }
             if (ctx.method !== 'GET' && ctx.method !== 'HEAD') {
                 return next();
             }
@@ -251,7 +277,7 @@ class KoaMicro extends koa_1.default {
             if (ctx.headers.accept.indexOf('application/json') >= 0) {
                 return next();
             }
-            if (ctx.headers.accept.indexOf('text/html') === -1 || ctx.headers.accept.indexOf('*/*') === -1) {
+            if (ctx.headers.accept.indexOf('text/html') === -1 && ctx.headers.accept.indexOf('*/*') === -1) {
                 return next();
             }
             if (parsedUrl.indexOf('.') !== -1) {

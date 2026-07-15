@@ -12,7 +12,10 @@
 //
 // import cors from '@lib/cors';
 // app.use(cors({
-//    origin: ...             // String ... sets `Access-Control-Allow-Origin`, default is request Origin header
+//    origin: ...             // String | String[] | Function ... sets `Access-Control-Allow-Origin`, default is '*'.
+//                            // Array = allowlist of origins; Function (ctx) => origin for dynamic decisions.
+//                            // With credentials: true an explicit origin (string/array/function) is required —
+//                            // arbitrary request origins are never reflected together with credentials.
 //    exposeHeaders: ...      // Array  ... sets `Access-Control-Expose-Headers`
 //    maxAge: ...             // String | Number ... sets `Access-Control-Expose-Headers`
 //    credentials: ...        // Boolean  ... sets `Access-Control-Allow-Credentials`
@@ -45,25 +48,28 @@ export default (options: any = {}) => {
     let origin;
     if (typeof options.origin === 'function') {
       origin = options.origin(ctx);
+    } else if (Array.isArray(options.origin)) {
+      origin = options.origin.includes(requestOrigin) ? requestOrigin : '';
     } else {
-      origin = options.origin || requestOrigin || '*';
+      origin = options.origin || '*';
     }
-    if (!origin) {
+
+    // the response depends on the request origin -> keep shared caches from
+    // serving one origin's CORS headers to another
+    if (typeof options.origin === 'function' || Array.isArray(options.origin) || options.credentials === true) {
+      ctx.vary('Origin');
+    }
+
+    // Credentials require an explicitly configured origin (string, allowlist
+    // or function). Reflecting arbitrary request origins together with
+    // `Access-Control-Allow-Credentials: true` would let any website read
+    // credentialed responses — so we refuse instead.
+    if (options.credentials === true && (!origin || origin === '*')) {
       return await next();
     }
 
-    // Credentials and a wildcard origin are mutually exclusive: browsers reject
-    // `Access-Control-Allow-Origin: *` together with credentials. If credentials
-    // are enabled, reflect only the concrete request origin, never '*'.
-    if (options.credentials === true) {
-      if (origin === '*') {
-        if (!requestOrigin) {
-          // no origin to reflect -> cannot answer safely with credentials
-          return await next();
-        }
-        origin = requestOrigin;
-      }
-      ctx.set('Vary', 'Origin');
+    if (!origin) {
+      return await next();
     }
 
     // Access-Control-Allow-Methods

@@ -27,6 +27,14 @@ router.get('/sample', jwt.middleware(), (ctx, next) => {
 });
 ```
 
+Inside a protected handler the **verified** token payload is available as
+`ctx.jwt` and `ctx.state.user`. Unverified tokens never reach the handler and
+are never exposed.
+
+Note: calling `app.jwt()` again reloads the keys, so a second call with new
+key paths takes effect. Use absolute key paths (e.g. via `join(__dirname, ...)`) —
+relative paths depend on the process working directory.
+
 ## Use auto-route with JWT
 
 To protect all directory based auto-generated routes from path `/controllers/protected`, call `autoRoute()` like this:
@@ -84,7 +92,6 @@ export {
 
 This is an example login route that could be picked up by `autoRoutes()` ... see also [AUTOROUTES.md](AUTOROUTES.md)
 ```
-import { validators } from 'koa-micro-ts';
 import { jwt } from '../server';
 
 exports.post = async (ctx: any, next: any) => {
@@ -92,8 +99,8 @@ exports.post = async (ctx: any, next: any) => {
   try {
     if (ctx.request?.type && ctx.request.type === 'application/json') {
       const body = ctx.request.body;
-      const username = validators.stripAll(body.username) || '';
-      const password = validators.stripAll(body.password) || '';
+      const username = typeof body.username === 'string' ? body.username : '';
+      const password = typeof body.password === 'string' ? body.password : '';
       if (username === 'root' && password === '1234') {
 
         // Payload provided to client

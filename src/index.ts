@@ -60,6 +60,9 @@ class KoaMicro extends Application {
 
   apiDoc = '';
 
+  // set to true to protect the apiDoc route with jwt.middleware()
+  apiDocAuth = false;
+
   apiDocObj: any = {};
 
   health = (options?: HealthOptions) => {
@@ -118,16 +121,21 @@ class KoaMicro extends Application {
     }
   };
 
-  stats = (statsPath = '/stats') => {
+  stats = (statsPath = '/stats', auth = false) => {
     this.use(requestStatsMiddleware);
     const router = new Router();
-    router.get(statsPath, (ctx) => {
+    const handler = (ctx: any) => {
       ctx.body = {
         message: "Request statistics",
         stats: requestStats
       };
       ctx.status = 200;
-    });
+    };
+    if (auth) {
+      router.get(statsPath, jwt.middleware(), handler);
+    } else {
+      router.get(statsPath, handler);
+    }
     this.use(router.routes());
     if (this.apiDoc) {
       const statsDoc = statsDocObj(statsPath);
@@ -159,10 +167,15 @@ class KoaMicro extends Application {
     // if APIDox is enabled, add route
     if (this.apiDoc) {
       const router = new Router();
-      router.get(this.apiDoc, async (ctx) => {
+      const handler = async (ctx: any) => {
         ctx.status = 200;
         ctx.body = createHtml(this.apiDocObj);
-      });
+      };
+      if (this.apiDocAuth) {
+        router.get(this.apiDoc, jwt.middleware(), handler);
+      } else {
+        router.get(this.apiDoc, handler);
+      }
       this
         .use(router.routes())
         .use(router.allowedMethods());
@@ -201,19 +214,27 @@ class KoaMicro extends Application {
       if (err === null) {
         err = {};
       }
-      const status = err.status || 500;
+      let status = Number.isInteger(err.status) ? err.status : 500;
+      if (status < 400 || status > 599) { status = 500; }
       const code = err.code || -1;
       const message = err.message || 'Error';
       const description = err.description || '';
 
       this.log.error(`Status: ${status}, Code: ${code}, Message: ${message}, Description: ${description}`);
+      // never leak internal error details on 5xx in production (Koa `err.expose` convention)
+      const expose = this.development || err.expose === true || status < 500;
       ctx.status = status;
       ctx.type = 'application/json';
-      ctx.body = JSON.stringify({
+      ctx.body = JSON.stringify(expose ? {
         status,
         code,
         message,
         description
+      } : {
+        status,
+        code: -1,
+        message: 'Internal Server Error',
+        description: ''
       });
     }
   };
@@ -238,17 +259,19 @@ class KoaMicro extends Application {
         ? ctx[Symbol.for('request-received.startTime')].getTime()
         : Date.now();
 
+      // strip control chars (CRLF, ANSI escapes) to prevent log forging
+      const url = String(ctx.originalUrl).replace(/[\u0000-\u001f\u007f]/g, '');
 
       try {
-        this.log.http(`  <-- ${ctx.method} ${ctx.originalUrl}`);
+        this.log.http(`  <-- ${ctx.method} ${url}`);
         await next();
         if (ctx.status < 400) {
-          this.log.http(`  --> ${ctx.method} ${ctx.originalUrl} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
+          this.log.http(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
         } else {
-          this.log.error(`  --> ${ctx.method} ${ctx.originalUrl} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
+          this.log.error(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
         }
       } catch (err: any) {
-        this.log.error(`  xxx ${ctx.method} ${ctx.originalUrl} ${err.status || 500} ${time(start)}`);
+        this.log.error(`  xxx ${ctx.method} ${url} ${err.status || 500} ${time(start)}`);
         throw err;
       }
     };
@@ -257,11 +280,12 @@ class KoaMicro extends Application {
   private apiHistoryFallbackMiddleware(options?: FallbackOptions) {
     const staticPath = this.staticPath;
     return function (ctx: any, next: any) {
+      if (!staticPath) { return next(); }
       if (ctx.method !== 'GET' && ctx.method !== 'HEAD') { return next(); }
       if (!ctx.headers || typeof ctx.headers.accept !== 'string') { return next(); }
       const parsedUrl = ctx.url;
       if (ctx.headers.accept.indexOf('application/json') >= 0) { return next(); }
-      if (ctx.headers.accept.indexOf('text/html') === -1 || ctx.headers.accept.indexOf('*/*') === -1) { return next(); }
+      if (ctx.headers.accept.indexOf('text/html') === -1 && ctx.headers.accept.indexOf('*/*') === -1) { return next(); }
       if (parsedUrl.indexOf('.') !== -1) { return next(); }
 
       let ignore: any;

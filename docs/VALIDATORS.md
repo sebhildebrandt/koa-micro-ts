@@ -25,6 +25,12 @@ Additionally `validator` has some basic strip functions to clean up input:
 - `stripTags` strips all HTML tags like `<div></div>` or `<a></a>`
 - `stripScripts`: strips all script tags like `<script>...</script>`
 
+> **Security note:** `sanitize`, `stripAll`, `stripTags` and `stripScripts` are
+> blocklist-based cleanup helpers and are **not** a reliable defense against
+> SQL injection, XSS or path traversal — such filters can be bypassed.
+> `sanitize` and `stripAll` are deprecated. Use parameterized queries,
+> context-aware output encoding and server-side validation instead.
+
 Here is an example how you can use the build-in validators:
 
 ```

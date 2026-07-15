@@ -12,6 +12,7 @@ const stripScripts = (str: string) => {
 
 const validator = {
   isEmail(str: string) {
+    if (!str || str.length > 254) { return null; }
     return str.match(/^(?:[\w\!\#\$\%\&\'\*\+\-\/\=\?\^\`\{\|\}\~]+\.)*[\w\!\#\$\%\&\'\*\+\-\/\=\?\^\`\{\|\}\~]+@(?:(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-](?!\.)){0,61}[a-zA-Z0-9]?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9\-](?!$)){0,61}[a-zA-Z0-9]?)|(?:\[(?:(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\.){3}(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\]))$/);
   },
   isUrl(str: string) {
@@ -120,6 +121,7 @@ const validator = {
   notContains(str: string, elem: string) {
     return !validator.contains(str, elem);
   },
+  // pattern must never come from user input (ReDoS risk)
   regex(str: string, pattern: any, modifiers: string) {
     str += '';
     if (Object.prototype.toString.call(pattern).slice(8, -1) !== 'RegExp') {
@@ -220,6 +222,11 @@ const validator = {
       return null;
     }
   },
+  /**
+   * @deprecated Blocklist-based filtering is NOT a reliable defense against
+   * injection or path traversal and can be bypassed. Use parameterized
+   * queries, context-aware output encoding and real path validation instead.
+   */
   sanitize(str: string) {
     str = str.replace(/[<>";\\]/g, '');
     str = str.replace(/\.\./g, '');
@@ -228,6 +235,11 @@ const validator = {
   strip,
   stripTags,
   stripScripts,
+  /**
+   * @deprecated Blocklist-based filtering is NOT a reliable defense against
+   * SQL injection or XSS and can be bypassed (e.g. `sel/**\/ect`, attribute
+   * based XSS). Use parameterized queries and context-aware output encoding.
+   */
   stripAll(str: string) {
     let result = strip(str);
     result = stripTags(result);

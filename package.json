@@ -44,7 +44,6 @@
   ],
   "dependencies": {
     "@koa/router": "^15.6.0",
-    "@types/jsonwebtoken": "^9.0.10",
     "http-graceful-shutdown": "^3.1.16",
     "jsonwebtoken": "^9.0.3",
     "koa": "^3.2.1",
@@ -53,6 +52,7 @@
     "koa-send": "^5.0.1"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/koa": "^3.0.3",
     "@types/koa-send": "^4.1.6",
     "@types/node": "^26.0.0",

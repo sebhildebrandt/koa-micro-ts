@@ -17,20 +17,20 @@ exports.default = (options = {}) => {
         if (typeof options.origin === 'function') {
             origin = options.origin(ctx);
         }
+        else if (Array.isArray(options.origin)) {
+            origin = options.origin.includes(requestOrigin) ? requestOrigin : '';
+        }
         else {
-            origin = options.origin || requestOrigin || '*';
+            origin = options.origin || '*';
+        }
+        if (typeof options.origin === 'function' || Array.isArray(options.origin) || options.credentials === true) {
+            ctx.vary('Origin');
+        }
+        if (options.credentials === true && (!origin || origin === '*')) {
+            return await next();
         }
         if (!origin) {
             return await next();
-        }
-        if (options.credentials === true) {
-            if (origin === '*') {
-                if (!requestOrigin) {
-                    return await next();
-                }
-                origin = requestOrigin;
-            }
-            ctx.set('Vary', 'Origin');
         }
         ctx.set('Access-Control-Allow-Methods', options.allowMethods.join(','));
         ctx.set('Access-Control-Allow-Origin', origin);

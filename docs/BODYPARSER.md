@@ -5,9 +5,15 @@ Before setting up your routes and starting your `koa-micro-ts` microservice, you
 ```
 app.bodyParser({
   multipart: true,
-  ...
+  jsonLimit: '1mb',
+  formLimit: '56kb',
+  formidable: { maxFileSize: 10 * 1024 * 1024 } // 10 MB
 })
 ```
+
+Always set explicit limits (`jsonLimit`, `formLimit`, `textLimit` and — when
+`multipart` is enabled — `formidable.maxFileSize`): unbounded request bodies
+and uploads are a denial-of-service vector.
 
 ## Options
 

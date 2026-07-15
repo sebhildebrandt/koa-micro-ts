@@ -264,11 +264,21 @@ const statsDocObj = (statsPath: string) => {
   };
 };
 
+const escapeHtml = (value: any) => {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
 const replaceMacro = (text: string, vars: any) => {
   let result = text;
   for (let varName in vars) {
     if (vars.hasOwnProperty(varName)) {
-      result = result.replace(new RegExp(`{{${varName}}}`, "gm"), vars[varName]);
+      // replacement function so `$`-patterns in values are inserted literally
+      result = result.replace(new RegExp(`{{${varName}}}`, "gm"), () => String(vars[varName]));
     }
   }
   return result;
@@ -694,18 +704,18 @@ const createHtml = (apiDocObj: any) => {
         if (endpoint.params?.length) {
           let queryParams = "";
           endpoint.params.forEach((queryParam: any) => {
-            let description = queryParam.description ? queryParam.description : "";
+            let description = escapeHtml(queryParam.description ? queryParam.description : "");
             if (!queryParam.mandatory) {
               description += htmlOptional;
             }
             if (queryParam.default) {
-              description += replaceMacro(htmlDefault, { DEFAULTVALUE: queryParam.default });
+              description += replaceMacro(htmlDefault, { DEFAULTVALUE: escapeHtml(queryParam.default) });
             }
             queryParams =
               queryParams +
               replaceMacro(htmlParamLines, {
-                NAME: queryParam.name ? queryParam.name : "",
-                TYPE: queryParam.type ? queryParam.type : "",
+                NAME: queryParam.name ? escapeHtml(queryParam.name) : "",
+                TYPE: queryParam.type ? escapeHtml(queryParam.type) : "",
                 DESCRIPTION: description,
               });
           });
@@ -716,18 +726,18 @@ const createHtml = (apiDocObj: any) => {
         if (endpoint.bodyParams?.length) {
           let bodyParams = "";
           endpoint.bodyParams.forEach((bodyParam: any) => {
-            let description = bodyParam.description ? bodyParam.description : "";
+            let description = escapeHtml(bodyParam.description ? bodyParam.description : "");
             if (!bodyParam.mandatory) {
               description += htmlOptional;
             }
             if (bodyParam.default) {
-              description += replaceMacro(htmlDefault, { DEFAULTVALUE: bodyParam.default });
+              description += replaceMacro(htmlDefault, { DEFAULTVALUE: escapeHtml(bodyParam.default) });
             }
             bodyParams =
               bodyParams +
               replaceMacro(htmlParamLines, {
-                NAME: bodyParam.name ? bodyParam.name : "",
-                TYPE: bodyParam.type ? bodyParam.type : "",
+                NAME: bodyParam.name ? escapeHtml(bodyParam.name) : "",
+                TYPE: bodyParam.type ? escapeHtml(bodyParam.type) : "",
                 DESCRIPTION: description,
               });
           });
@@ -742,9 +752,9 @@ const createHtml = (apiDocObj: any) => {
             successParams =
               successParams +
               replaceMacro(htmlParamLines, {
-                NAME: successParam.name ? successParam.name : "",
-                TYPE: successParam.type ? successParam.type : "",
-                DESCRIPTION: successParam.description ? successParam.description : "",
+                NAME: successParam.name ? escapeHtml(successParam.name) : "",
+                TYPE: successParam.type ? escapeHtml(successParam.type) : "",
+                DESCRIPTION: successParam.description ? escapeHtml(successParam.description) : "",
               });
           });
           success = replaceMacro(htmlSuccess, { SUCCESSPARAMS: successParams });
@@ -753,23 +763,23 @@ const createHtml = (apiDocObj: any) => {
         //
         const macroVars = {
           ID: id,
-          METHODSMALL: endpoint.method ? endpoint.method.toLowerCase() : "",
-          METHOD: endpoint.method ? endpoint.method.toUpperCase() : "",
-          PATH: endpoint.path ? endpoint.path : "",
-          DESCRIPTION: endpoint.description ? endpoint.description : "",
+          METHODSMALL: endpoint.method ? escapeHtml(endpoint.method.toLowerCase()) : "",
+          METHOD: endpoint.method ? escapeHtml(endpoint.method.toUpperCase()) : "",
+          PATH: endpoint.path ? escapeHtml(endpoint.path) : "",
+          DESCRIPTION: endpoint.description ? escapeHtml(endpoint.description) : "",
           LOCK: endpoint.secure ? htmlLock : "",
           PARAMS: params,
-          PARAMSEXAMPLE: endpoint.paramsExample ? replaceMacro(htmlParamsExample, { PARAMSEXAMPLE: endpoint.paramsExample }) : "",
+          PARAMSEXAMPLE: endpoint.paramsExample ? replaceMacro(htmlParamsExample, { PARAMSEXAMPLE: escapeHtml(endpoint.paramsExample) }) : "",
           SUCCESS: success,
-          SUCCESSEXAMPLE: endpoint.successExample ? replaceMacro(htmlSuccessExample, { SUCCESSEXAMPLE: endpoint.successExample }) : "",
-          ERROR: endpoint.error ? replaceMacro(htmlError, { ERROR: endpoint.error }) : "",
-          ERROREXAMPLE: endpoint.errorExample ? replaceMacro(htmlErrorExample, { ERROREXAMPLE: endpoint.errorExample }) : "",
+          SUCCESSEXAMPLE: endpoint.successExample ? replaceMacro(htmlSuccessExample, { SUCCESSEXAMPLE: escapeHtml(endpoint.successExample) }) : "",
+          ERROR: endpoint.error ? replaceMacro(htmlError, { ERROR: escapeHtml(endpoint.error) }) : "",
+          ERROREXAMPLE: endpoint.errorExample ? replaceMacro(htmlErrorExample, { ERROREXAMPLE: escapeHtml(endpoint.errorExample) }) : "",
         };
         tabs = tabs + replaceMacro(htmlTab, macroVars);
 
         id++;
       });
-      groups = groups + replaceMacro(htmlGroup, { GROUPLABEL: varName, TABS: tabs });
+      groups = groups + replaceMacro(htmlGroup, { GROUPLABEL: escapeHtml(varName), TABS: tabs });
     }
   }
 

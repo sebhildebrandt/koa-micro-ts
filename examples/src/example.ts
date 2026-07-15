@@ -1,22 +1,28 @@
-import * as path from 'path';
-import { app, Application, LogLevels } from '../../dist/index.js';
+import * as path from "path";
+import { app, Application, LogLevels } from "../../dist/index.js";
 
 // setting variables only for demo purposes.
 // You can set this as environment variables
-process.env.APP_NAME = 'example-service';
-process.env.VERSION = '1.0.0';
+process.env.APP_NAME = "example-service";
+process.env.VERSION = "1.0.0";
 
 // initialize logger
 app.logger({
-  level: LogLevels.all,  // highest level, log all
-  // logFileName: 'server',
-  // logPath: './examples/dist/',
-  // logFileMaxSize: 2000,
-  // logFileMaxHistory: 5,
-  // logFileZipHistory: true,
+	level: LogLevels.all, // highest level, log all
+	// logFileName: 'server',
+	// logPath: './examples/dist/',
+	// logFileMaxSize: 2000,
+	// logFileMaxHistory: 5,
+	// logFileZipHistory: true,
 });
 
-app.bodyParser({ multipart: true });
+// always set limits — unbounded bodies/uploads are a DoS vector
+app.bodyParser({
+	multipart: true,
+	jsonLimit: "1mb",
+	formLimit: "56kb",
+	formidable: { maxFileSize: 10 * 1024 * 1024 }, // 10 MB
+});
 
 // ------ Health API -------
 // options example with own readyness function
@@ -24,27 +30,27 @@ app.bodyParser({ multipart: true });
 let isReady = false;
 
 setTimeout(() => {
-  isReady = true;
+	isReady = true;
 }, 5000);
 
 function readyPromise(): Promise<boolean> {
-  return new Promise((resolve, reject) => {
-    if (isReady) {
-      resolve(true);
-    } else {
-      reject(false);
-    }
-  });
-};
+	return new Promise((resolve, reject) => {
+		if (isReady) {
+			resolve(true);
+		} else {
+			reject(false);
+		}
+	});
+}
 
 // turn on API DOC creation
-app.apiDoc = '/api/doc';
+app.apiDoc = "/api/doc";
 
 // enable helpth endpoint (defaults to /health)
 app.health({
-  livePath: '/liveness',
-  readyPath: '/readyness',
-  isReady: readyPromise,
+	livePath: "/liveness",
+	readyPath: "/readyness",
+	isReady: readyPromise,
 });
 
 app.stats();
@@ -76,45 +82,43 @@ app.cors();
 // using router
 const router: any = app.newRouter();
 
-router.get('/route', (ctx: Application.Context, next: Application.Next) => {
-  ctx.body = 'OK from static route';
+router.get("/route", (ctx: Application.Context, next: Application.Next) => {
+	ctx.body = "OK from static route";
 });
 
-router.get('/route2', (ctx: Application.Context, next: Application.Next) => {
-  ctx.body = 'This is static route 2';
+router.get("/route2", (ctx: Application.Context, next: Application.Next) => {
+	ctx.body = "This is static route 2";
 });
 
 app.useRouter(router);
 
 // get command line arguments with alias (example) - see docs
 app.parseArgs({
-  v: 'verbose'             // alias - alternative arg
+	v: "verbose", // alias - alternative arg
 });
-
 
 // using autoRoute: use all routes in path /routes and mount it to /api/v1
 const main = async () => {
-  await app.autoRoute(path.join(__dirname, '/routes'), '/api/v1');
+	await app.autoRoute(path.join(__dirname, "/routes"), "/api/v1");
 
-  // set up static server (optional)
-  app.static(path.join(__dirname, '/public'));
-  app.apiHistoryFallback({ ignore: ['/api'] });
+	// set up static server (optional)
+	app.static(path.join(__dirname, "/public"));
+	app.apiHistoryFallback({ ignore: ["/api"] });
 
-  // gracefull shutdown (optional)
-  app.gracefulShutdown({
-    finally: () => {
-      console.log();
-      app.log.info('Server gracefully terminated');
-    }
-  });
+	// gracefull shutdown (optional)
+	app.gracefulShutdown({
+		finally: () => {
+			console.log();
+			app.log.info("Server gracefully terminated");
+		},
+	});
 
-  app.start(3000);
-  app.log.info('Server started');
-  app.log.note('---------------------------------');
-  app.log.note('Port: 3000');
-  app.log.note('Mode: ' + (app.development ? 'Development' : 'Production'));
-  app.log.note('---------------------------------');
-
+	app.start(3000);
+	app.log.info("Server started");
+	app.log.note("---------------------------------");
+	app.log.note("Port: 3000");
+	app.log.note(`Mode: ${app.development ? "Development" : "Production"}`);
+	app.log.note("---------------------------------");
 };
 
 main();

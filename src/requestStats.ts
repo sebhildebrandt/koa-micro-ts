@@ -3,6 +3,8 @@ import { Middleware } from 'koa';
 
 const average = (arr: number[]) => { return arr.reduce((p, c) => p + c, 0) / arr.length; };
 
+const MAX_TRACKED_PATHS = 1000;
+
 // Global store for request statistics
 const requestStats = {
   totalRequests: 0,
@@ -35,9 +37,13 @@ const requestStatsMiddleware: Middleware = async (ctx, next) => {
 
   requestStats.statusCounts[statustype] = (requestStats.statusCounts[statustype] || 0) + 1;
 
-  // Track request path counts
+  // Track request path counts (capped so random paths cannot grow the heap unbounded)
   const path = ctx.path;
-  requestStats.pathCounts[path] = (requestStats.pathCounts[path] || 0) + 1;
+  if (requestStats.pathCounts[path] !== undefined || Object.keys(requestStats.pathCounts).length < MAX_TRACKED_PATHS) {
+    requestStats.pathCounts[path] = (requestStats.pathCounts[path] || 0) + 1;
+  } else {
+    requestStats.pathCounts['(other)'] = (requestStats.pathCounts['(other)'] || 0) + 1;
+  }
 
   // Track last request timestamp
   requestStats.lastRequestTime = new Date().toISOString();

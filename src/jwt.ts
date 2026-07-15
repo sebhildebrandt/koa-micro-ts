@@ -55,12 +55,9 @@ const init = (options: any) => {
   config.privateKey = options.privateKey || config.privateKey;
   config.publicKey = options.publicKey || config.publicKey;
 
-  if (!publicKey) {
-    publicKey = readFileSync(config.publicKey);
-  }
-  if (!privateKey) {
-    privateKey = readFileSync(config.privateKey);
-  }
+  // always (re)load keys so a second init() with new paths is not silently ignored
+  publicKey = readFileSync(config.publicKey);
+  privateKey = readFileSync(config.privateKey);
 };
 
 const middleware = () => {
@@ -68,6 +65,7 @@ const middleware = () => {
 
   const opts: any = {
     secret: publicKey,
+    key: 'user',
     algorithms: [config.algorithm]
   };
 
@@ -108,10 +106,10 @@ const middleware = () => {
       ctx.throw(401, 'Invalid secret\n');
     }
 
-    ctx.jwt = JWT.decode(token);
-
     try {
       user = await JWT.verify(token, secret, opts);
+      // only expose the verified payload — never unverified decode() results
+      ctx.jwt = user;
     } catch (e: any) {
       msg = `Invalid token${opts.debug ? ` - ${e.message}\n` : '\n'}`;
     }
@@ -140,7 +138,6 @@ const check = async (ctx: any) => {
     algorithms: [config.algorithm]
   };
   let token;
-  let msg;
   let parts;
   let scheme;
   let credentials;
@@ -161,15 +158,10 @@ const check = async (ctx: any) => {
   secret = (ctx.state?.secret) ? ctx.state.secret : publicKey;
   if (secret && token) {
     try {
+      // only expose the verified payload — never unverified decode() results
+      user = await JWT.verify(token, secret, opts);
       ctx.jwt = JWT.decode(token);
-
-      try {
-        user = await JWT.verify(token, secret, opts);
-        ctx.jwt.user = user;
-      } catch (e: any) {
-        msg = `Invalid token${opts.debug ? ` - ${e.message}\n` : '\n'}`;
-        throw msg;
-      }
+      ctx.jwt.user = user;
     } catch (e) {
       ctx.jwt = {};
     }

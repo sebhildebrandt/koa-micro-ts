@@ -12,12 +12,27 @@ For most of the cases the default options should be fine but you can provice add
 
 | option         | default | Comments |
 | -------------- | --------------------- | ---------------------- |
-| origin | `Access-Control-Allow-Origin` header from request or `*` | String ... sets `Access-Control-Allow-Origin` |
-| allowMethods |  ['GET', 'PUT', 'POST', 'DELETE', 'HEAD', 'OPTIONS'] | Array  ... sets `Access-Control-Allow-Methods` |
-| allowHeaders | `Access-Control-Allow-Headers` from request | Array  ... sets `Access-Control-Allow-Headers` |
+| origin | `*` | String, Array or Function ... sets `Access-Control-Allow-Origin`. An array acts as an allowlist of origins; a function `(ctx) => origin` allows dynamic decisions |
+| allowMethods |  ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'] | Array  ... sets `Access-Control-Allow-Methods` |
+| allowHeaders | `Access-Control-Request-Headers` from request | Array  ... sets `Access-Control-Allow-Headers` |
 | exposeHeaders | - | Array  ... sets `Access-Control-Expose-Headers` |
-| credentials | true | Boolean  ... sets `Access-Control-Allow-Credentials` |
-| maxAge | 3600 (1h) | String | Number ... sets `Access-Control-Expose-Headers` in secords |
+| credentials | false | Boolean  ... sets `Access-Control-Allow-Credentials` |
+| maxAge | 3600 (1h) | String | Number ... sets `Access-Control-Max-Age` in seconds |
+
+### Credentials
+
+Using `credentials: true` requires an explicitly configured `origin` (string,
+allowlist array or function). Arbitrary request origins are **never** reflected
+together with `Access-Control-Allow-Credentials: true` — otherwise any website
+could read credentialed responses. If no explicit origin is configured, CORS
+headers are simply omitted for credentialed setups:
+
+```
+app.cors({
+  origin: ['https://app.example.com', 'https://admin.example.com'],
+  credentials: true
+});
+```
 
 So you could set options like so:
 
