@@ -44,37 +44,51 @@ const zlib = __importStar(require("node:zlib"));
 const Reset = '\x1b[0m';
 const Bright = '\x1b[1m';
 const Dim = '\x1b[2m';
+const Underscore = '\x1b[4m';
+const Blink = '\x1b[5m';
+const Reverse = '\x1b[7m';
+const Hidden = '\x1b[8m';
+const FgBlack = '\x1b[30m';
 const FgRed = '\x1b[31m';
 const FgGreen = '\x1b[32m';
 const FgYellow = '\x1b[33m';
 const FgBlue = '\x1b[34m';
+const FgMagenta = '\x1b[35m';
 const FgCyan = '\x1b[36m';
 const FgWhite = '\x1b[37m';
+const BgBlack = '\x1b[40m';
+const BgRed = '\x1b[41m';
+const BgGreen = '\x1b[42m';
+const BgYellow = '\x1b[43m';
+const BgBlue = '\x1b[44m';
+const BgMagenta = '\x1b[45m';
+const BgCyan = '\x1b[46m';
+const BgWhite = '\x1b[47m';
 const chalk = {
     white(s) {
-        return (Bright + FgWhite + s + Reset);
+        return Bright + FgWhite + s + Reset;
     },
     grey(s) {
-        return (FgWhite + s + Reset);
+        return FgWhite + s + Reset;
     },
     dark(s) {
-        return (Dim + FgWhite + s + Reset);
+        return Dim + FgWhite + s + Reset;
     },
     blue(s) {
-        return (Bright + FgBlue + s + Reset);
+        return Bright + FgBlue + s + Reset;
     },
     green(s) {
-        return (FgGreen + s + Reset);
+        return FgGreen + s + Reset;
     },
     cyan(s) {
-        return (FgCyan + s + Reset);
+        return FgCyan + s + Reset;
     },
     yellow(s) {
-        return (FgYellow + s + Reset);
+        return FgYellow + s + Reset;
     },
     red(s) {
-        return (FgRed + s + Reset);
-    }
+        return FgRed + s + Reset;
+    },
 };
 const LogLevels = {
     none: 0,
@@ -84,7 +98,7 @@ const LogLevels = {
     info: 4,
     http: 5,
     note: 6,
-    all: 7
+    all: 7,
 };
 exports.LogLevels = LogLevels;
 const calcMacSize = (val) => {
@@ -313,8 +327,12 @@ class Logger {
             if (forceTimestamp) {
                 const now = new Date();
                 const date = [now.getFullYear(), `0${now.getMonth() + 1}`.substr(-2), `0${now.getDate()}`.substr(-2)];
-                const time = [`0${now.getHours()}`.substr(-2), `0${now.getMinutes()}`.substr(-2), `0${now.getSeconds()}`.substr(-2)];
-                timestamp = `${date.join("-")} ${time.join(":")}`;
+                const time = [
+                    `0${now.getHours()}`.substr(-2),
+                    `0${now.getMinutes()}`.substr(-2),
+                    `0${now.getSeconds()}`.substr(-2),
+                ];
+                timestamp = `${date.join('-')} ${time.join(':')}`;
             }
             const divider = this.logToFile ? '| ' : chalk.dark('| ');
             const header = (timestamp ? `${timestamp} ${divider}` : '') + (level ? `${level}${'         '.substr(0, 7 - l)}${divider}` : '');
@@ -344,16 +362,18 @@ class Logger {
                     msg = chalk.white(msg);
                 }
             }
-            return ((header ? header + msg : msg) + (this.logToFile ? '\n' : ''));
+            return (header ? header + msg : msg) + (this.logToFile ? '\n' : '');
         };
         this.level = options && (options.level || options.level === 0) ? options.level : LogLevels.all;
         this.logTimestamp = options ? (options.logTimestamp !== undefined ? options.logTimestamp : true) : true;
         this.logType = options ? (options.logType !== undefined ? options.logType : true) : true;
         this.logFileName = (options === null || options === void 0 ? void 0 : options.logFileName) ? options.logFileName : this.logFileName;
         this.logPath = (options === null || options === void 0 ? void 0 : options.logPath) ? options.logPath : this.logPath;
-        this.logFileMaxSize = options && options.logFileMaxSize !== undefined ? calcMacSize(options.logFileMaxSize) : this.logFileMaxSize;
+        this.logFileMaxSize =
+            options && options.logFileMaxSize !== undefined ? calcMacSize(options.logFileMaxSize) : this.logFileMaxSize;
         this.logFileMaxHistory = (options === null || options === void 0 ? void 0 : options.logFileMaxHistory) ? options.logFileMaxHistory : this.logFileMaxHistory;
-        this.logFileZipHistory = options && options.logFileZipHistory !== undefined ? options.logFileZipHistory : this.logFileZipHistory;
+        this.logFileZipHistory =
+            options && options.logFileZipHistory !== undefined ? options.logFileZipHistory : this.logFileZipHistory;
         this.logFileExtHistory = this.logFileZipHistory ? '.gz' : '';
         if (this.level >= LogLevels.error) {
             this.levels.error = true;
