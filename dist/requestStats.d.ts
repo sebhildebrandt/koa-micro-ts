@@ -1,4 +1,4 @@
-import { Middleware } from 'koa';
+import type { Middleware } from 'koa';
 declare const requestStats: {
     totalRequests: number;
     statusCounts: Record<string, number>;

@@ -1,11 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.statsDocObj = exports.parseFileApiDoc = exports.mergeDeep = exports.healthDocObj = exports.createHtml = void 0;
+exports.statsDocObj = exports.parseReducedDocs = exports.parseFileApiDoc = exports.mergeDeep = exports.healthDocObj = exports.createHtml = exports.autoDocEntry = void 0;
 const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const mergeDeep = (target, source) => {
     for (const key in source) {
-        if (target.hasOwnProperty(key)) {
+        if (Object.hasOwn(target, key)) {
             target[key] = [...target[key], ...source[key]];
         }
         else {
@@ -168,6 +168,71 @@ const parseFileApiDoc = (fileName, secure) => {
     return apiDoc;
 };
 exports.parseFileApiDoc = parseFileApiDoc;
+const parseReducedDocs = (fileName) => {
+    const res = {};
+    const fileString = (0, node_fs_1.readFileSync)(fileName).toString();
+    const blocks = fileString.split('/**').slice(1);
+    blocks.forEach((block) => {
+        var _a, _b, _c, _d, _e;
+        const end = block.indexOf('*/');
+        if (end < 0) {
+            return;
+        }
+        const comment = block.substring(0, end);
+        if (comment.includes('@api')) {
+            return;
+        }
+        const description = comment
+            .split(/\r?\n/)
+            .map((line) => line.replace(/^\s*\*?\s?/, ''))
+            .join(' ')
+            .trim();
+        if (!description) {
+            return;
+        }
+        const after = block.substring(end + 2);
+        const name = ((_a = after.match(/^\s*(?:module\.)?exports\.([A-Za-z_$][\w$]*)\s*=/)) === null || _a === void 0 ? void 0 : _a[1]) ||
+            ((_b = after.match(/^\s*export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)/)) === null || _b === void 0 ? void 0 : _b[1]) ||
+            ((_c = after.match(/^\s*export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/)) === null || _c === void 0 ? void 0 : _c[1]) ||
+            ((_d = after.match(/^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/)) === null || _d === void 0 ? void 0 : _d[1]) ||
+            ((_e = after.match(/^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/)) === null || _e === void 0 ? void 0 : _e[1]);
+        if (name) {
+            res[name] = description;
+        }
+    });
+    return res;
+};
+exports.parseReducedDocs = parseReducedDocs;
+const normalizePath = (path) => {
+    return path.split('?')[0].replace(/\/+$/, '');
+};
+const autoDocEntry = (docObj, group, method, path, secure, meta) => {
+    const normalized = normalizePath(path);
+    for (const key in docObj) {
+        if (docObj[key].some((e) => (e.method || '').toLowerCase() === method.toLowerCase() && normalizePath(e.path || '') === normalized)) {
+            return;
+        }
+    }
+    const m = typeof meta === 'string' ? { description: meta } : (meta || {});
+    if (!(group in docObj)) {
+        docObj[group] = [];
+    }
+    docObj[group].push({
+        method,
+        path,
+        description: m.description || '',
+        secure,
+        name: '',
+        params: [],
+        bodyParams: [],
+        paramsExample: m.paramsExample || '',
+        success: [],
+        successExample: m.successExample || '',
+        error: m.error || '',
+        errorExample: m.errorExample || '',
+    });
+};
+exports.autoDocEntry = autoDocEntry;
 const healthDocObj = (healthPath, livePath) => {
     return {
         Health: [
@@ -245,8 +310,8 @@ const escapeHtml = (value) => {
 };
 const replaceMacro = (text, vars) => {
     let result = text;
-    for (let varName in vars) {
-        if (vars.hasOwnProperty(varName)) {
+    for (const varName in vars) {
+        if (Object.hasOwn(vars, varName)) {
             result = result.replace(new RegExp(`{{${varName}}}`, "gm"), () => String(vars[varName]));
         }
     }
@@ -648,8 +713,8 @@ const createHtml = (apiDocObj) => {
     const htmlDefault = ` <span class='param-default'>default: {{DEFAULTVALUE}}</span>`;
     let id = 1;
     let groups = "";
-    for (let varName in apiDocObj) {
-        if (apiDocObj.hasOwnProperty(varName)) {
+    for (const varName in apiDocObj) {
+        if (Object.hasOwn(apiDocObj, varName)) {
             const groupObj = apiDocObj[varName];
             let tabs = "";
             groupObj.forEach((endpoint) => {

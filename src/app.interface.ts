@@ -1,10 +1,10 @@
-import {
+import type {
   ParameterizedContext,
 } from "koa";
 
-import {
+import type {
   Stats,
-} from "fs";
+} from "node:fs";
 
 export interface KoaErrors {
   message: string;
@@ -26,6 +26,19 @@ export interface BodyParserOptions {
   jsonStrict?: boolean;
   includeUnparsed?: boolean;
   formidable?: any;
+}
+
+export type ApiDocMetaValue = string | {
+  description?: string;
+  paramsExample?: string;
+  successExample?: string;
+  error?: string;
+  errorExample?: string;
+};
+
+export interface ApiDocsMeta {
+  group?: string;
+  [exportName: string]: ApiDocMetaValue | undefined;
 }
 
 export interface FallbackOptions {

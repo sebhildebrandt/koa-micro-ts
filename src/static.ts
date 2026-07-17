@@ -11,13 +11,13 @@
 // License:       MIT
 // ==================================================================================
 
-import { resolve } from 'path';
-import { StaticServeOptions } from "./app.interface";
+import { resolve } from 'node:path';
+import type { StaticServeOptions } from "./app.interface";
 const send = require("koa-send");
 
 function serve(root: string, opts?: StaticServeOptions) {
   opts = opts ?? {};
-  if (opts.index !== false) opts.index = opts.index ?? 'index.html';
+  if (opts.index !== false) { opts.index = opts.index ?? 'index.html'; }
   opts.root = resolve(root);
 
   return async function serve(ctx: any, next: any) {

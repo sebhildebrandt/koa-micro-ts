@@ -21,9 +21,9 @@
  */
 
 import Router from '@koa/router';
-import { readdirSync, statSync } from 'fs';
-import { join } from 'path';
-import { mergeDeep, parseFileApiDoc } from './apiDoc';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
 import jwt from './jwt';
 import { LogLevels } from './log';
 
@@ -99,7 +99,7 @@ const readdirSyncRecursive = (filePath: string, allFiles: string[]) => {
         }
       });
     }
-  } catch (e) { }
+  } catch { }
 };
 
 /**
@@ -118,7 +118,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
   const files: any = [];
   let docObj: any = app.apiDocObj;
 
-  if (app && app.log && app.log.level && app.log.level === LogLevels.all) {
+  if (app?.log?.level && app.log.level === LogLevels.all) {
     app.log.note(`\n   Auto-Install Routes: (${auth ? 'private/auth' : 'public'})\n   Path: ${routepath}\n`, false, false);
   }
   readdirSyncRecursive(routepath, files);
@@ -136,9 +136,11 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
         const doc = parseFileApiDoc(fileName, auth) || {};
         docObj = mergeDeep(docObj, doc);
       }
+      const reducedDocs: { [name: string]: string } = app.apiDoc ? parseReducedDocs(fileName) : {};
 
       // const obj = require(fileName);
       const obj = await import(fileName);
+      const docsMeta: any = obj._docs || obj.default?._docs || {};
 
       // base URL derived from the file path: strip the .route suffix and a
       // trailing `index` segment (per file, not per export).
@@ -153,6 +155,8 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
         baseUrl = baseUrl.substring(0, baseUrl.length - 5);
       }
 
+      const group = docsMeta.group || (mountpoint + baseUrl).replace(/\\/g, '/').replace(/\/+$/, '') || '/';
+
       // generate routes based on the exported function names
       for (const key in obj) {
         const route = routeFromExport(baseUrl, key);
@@ -162,7 +166,10 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
           } else {
             routes[route.method](route.url, obj[key]);
           }
-          if (app && app.log && app.log.level && app.log.level === LogLevels.all) {
+          if (app.apiDoc) {
+            autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, auth, docsMeta[key] ?? reducedDocs[key]);
+          }
+          if (app?.log?.level && app.log.level === LogLevels.all) {
             app.log.note(`       ${mountpoint}${route.url}   ---   ${route.method} - Function: ${key}`, false, false);
           }
         }
@@ -170,7 +177,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
     }
   }
   app.use(routes.routes()).use(routes.allowedMethods());
-  if (app && app.log && app.log.level && app.log.level === LogLevels.all) {
+  if (app?.log?.level && app.log.level === LogLevels.all) {
     app.log.note('', false, false);
   }
   if (app.apiDoc) {

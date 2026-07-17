@@ -3,7 +3,7 @@ import { EOL } from "node:os";
 
 const mergeDeep = (target: any, source: any): any => {
   for (const key in source) {
-    if (target.hasOwnProperty(key)) {
+    if (Object.hasOwn(target, key)) {
       target[key] = [...target[key], ...source[key]];
     } else {
       target[key] = source[key];
@@ -196,6 +196,78 @@ const parseFileApiDoc = (fileName: string, secure: boolean) => {
   return apiDoc;
 };
 
+// Extracts reduced doc comments (`/** description */` without any @api tag)
+// and maps them to the export name that follows the comment.
+const parseReducedDocs = (fileName: string): { [name: string]: string } => {
+  const res: { [name: string]: string } = {};
+  const fileString = readFileSync(fileName).toString();
+  const blocks = fileString.split('/**').slice(1);
+
+  blocks.forEach((block) => {
+    const end = block.indexOf('*/');
+    if (end < 0) {
+      return;
+    }
+    const comment = block.substring(0, end);
+    if (comment.includes('@api')) {
+      return;
+    }
+    const description = comment
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^\s*\*?\s?/, ''))
+      .join(' ')
+      .trim();
+    if (!description) {
+      return;
+    }
+    const after = block.substring(end + 2);
+    const name =
+      after.match(/^\s*(?:module\.)?exports\.([A-Za-z_$][\w$]*)\s*=/)?.[1] ||
+      after.match(/^\s*export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)/)?.[1] ||
+      after.match(/^\s*export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/)?.[1] ||
+      after.match(/^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/)?.[1] ||
+      after.match(/^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/)?.[1];
+    if (name) {
+      res[name] = description;
+    }
+  });
+
+  return res;
+};
+
+const normalizePath = (path: string): string => {
+  return path.split('?')[0].replace(/\/+$/, '');
+};
+
+// Adds an auto-generated doc entry for a route unless an entry with the same
+// method + path already exists (hand-written @api docs win).
+const autoDocEntry = (docObj: any, group: string, method: string, path: string, secure: boolean, meta?: any): void => {
+  const normalized = normalizePath(path);
+  for (const key in docObj) {
+    if (docObj[key].some((e: any) => (e.method || '').toLowerCase() === method.toLowerCase() && normalizePath(e.path || '') === normalized)) {
+      return;
+    }
+  }
+  const m = typeof meta === 'string' ? { description: meta } : (meta || {});
+  if (!(group in docObj)) {
+    docObj[group] = [];
+  }
+  docObj[group].push({
+    method,
+    path,
+    description: m.description || '',
+    secure,
+    name: '',
+    params: [],
+    bodyParams: [],
+    paramsExample: m.paramsExample || '',
+    success: [],
+    successExample: m.successExample || '',
+    error: m.error || '',
+    errorExample: m.errorExample || '',
+  });
+};
+
 const healthDocObj = (healthPath: string, livePath: string) => {
   return {
     Health: [
@@ -275,8 +347,8 @@ const escapeHtml = (value: any) => {
 
 const replaceMacro = (text: string, vars: any) => {
   let result = text;
-  for (let varName in vars) {
-    if (vars.hasOwnProperty(varName)) {
+  for (const varName in vars) {
+    if (Object.hasOwn(vars, varName)) {
       // replacement function so `$`-patterns in values are inserted literally
       result = result.replace(new RegExp(`{{${varName}}}`, "gm"), () => String(vars[varName]));
     }
@@ -691,9 +763,9 @@ const createHtml = (apiDocObj: any) => {
 
   let id = 1;
   let groups = "";
-  for (let varName in apiDocObj) {
+  for (const varName in apiDocObj) {
     // GROUP LEVEL
-    if (apiDocObj.hasOwnProperty(varName)) {
+    if (Object.hasOwn(apiDocObj, varName)) {
       const groupObj = apiDocObj[varName];
       let tabs = "";
       groupObj.forEach((endpoint: any) => {
@@ -788,4 +860,4 @@ const createHtml = (apiDocObj: any) => {
   return html;
 };
 
-export { createHtml, healthDocObj, mergeDeep, parseFileApiDoc, statsDocObj };
+export { autoDocEntry, createHtml, healthDocObj, mergeDeep, parseFileApiDoc, parseReducedDocs, statsDocObj };

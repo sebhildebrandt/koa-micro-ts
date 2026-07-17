@@ -1,4 +1,4 @@
-import { Middleware } from 'koa';
+import type { Middleware } from 'koa';
 
 
 const average = (arr: number[]) => { return arr.reduce((p, c) => p + c, 0) / arr.length; };
@@ -26,7 +26,7 @@ const requestStatsMiddleware: Middleware = async (ctx, next) => {
   // proceed request
   await next();
 
-  const ms = Math.ceil(new Date().valueOf() - start.valueOf());
+  const ms = Math.ceil(Date.now()- start.valueOf());
   const statustype = `${Math.floor(ctx.status / 100)}xx`;
   requestStats.responseTimes.push(ms);
   // max first 100 request times

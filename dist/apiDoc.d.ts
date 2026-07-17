@@ -1,5 +1,9 @@
 declare const mergeDeep: (target: any, source: any) => any;
 declare const parseFileApiDoc: (fileName: string, secure: boolean) => any;
+declare const parseReducedDocs: (fileName: string) => {
+    [name: string]: string;
+};
+declare const autoDocEntry: (docObj: any, group: string, method: string, path: string, secure: boolean, meta?: any) => void;
 declare const healthDocObj: (healthPath: string, livePath: string) => {
     Health: {
         method: string;
@@ -27,4 +31,4 @@ declare const statsDocObj: (statsPath: string) => {
     }[];
 };
 declare const createHtml: (apiDocObj: any) => string;
-export { createHtml, healthDocObj, mergeDeep, parseFileApiDoc, statsDocObj };
+export { autoDocEntry, createHtml, healthDocObj, mergeDeep, parseFileApiDoc, parseReducedDocs, statsDocObj };

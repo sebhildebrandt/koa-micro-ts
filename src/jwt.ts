@@ -1,4 +1,4 @@
-'use strict';
+
 
 // ==================================================================================
 // jwt.ts
@@ -24,7 +24,7 @@
 // License:       MIT
 // ==================================================================================
 
-import { readFileSync } from 'fs';
+import { readFileSync } from 'node:fs';
 import _jwt from 'jsonwebtoken';
 
 let publicKey: any;
@@ -162,7 +162,7 @@ const check = async (ctx: any) => {
       user = await JWT.verify(token, secret, opts);
       ctx.jwt = JWT.decode(token);
       ctx.jwt.user = user;
-    } catch (e) {
+    } catch {
       ctx.jwt = {};
     }
   }

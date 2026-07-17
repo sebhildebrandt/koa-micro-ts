@@ -1,4 +1,4 @@
-'use strict';
+
 
 /**
  * @api {get} /api/v1/hello Hello koa-micto-ts

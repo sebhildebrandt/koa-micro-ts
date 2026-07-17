@@ -11,6 +11,8 @@
     "build-example": "tsc --build ./examples/tsconfig.json && npm run copy-example-assets",
     "copy-example-assets": "node -e \"require('fs').cpSync('./examples/src/public', './examples/dist/public', {recursive: true});\"",
     "example": "node examples/dist/example.js",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
     "test": "npm run build && node test/run.mjs",
     "prepare": "npm run build",
     "postversion": "git push && git push --tags"
@@ -43,8 +45,8 @@
     "backend"
   ],
   "dependencies": {
-    "@koa/router": "^15.6.0",
-    "http-graceful-shutdown": "^3.1.16",
+    "@koa/router": "^15.7.0",
+    "http-graceful-shutdown": "^4.0.0",
     "jsonwebtoken": "^9.0.3",
     "koa": "^3.2.1",
     "koa-body": "^8.0.0",
@@ -52,11 +54,12 @@
     "koa-send": "^5.0.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.4",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/koa": "^3.0.3",
+    "@types/koa__router": "^12.0.5",
     "@types/koa-send": "^4.1.6",
-    "@types/node": "^26.0.0",
-    "@types/koa__router": "^12.0.5"
+    "@types/node": "^26.1.1"
   },
   "engines": {
     "node": ">=18.0.0"

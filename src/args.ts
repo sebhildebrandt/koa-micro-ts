@@ -44,7 +44,7 @@ export default (alias?: any) => {
         let part = '';
         for (let i = 1; i < val.length; i++) {
           part = val.substring(i, i + 1);
-          if (alias && alias[part]) {
+          if (alias?.[part]) {
             part = alias[part];
           }
           result[part] = true;

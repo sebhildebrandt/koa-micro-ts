@@ -12,21 +12,21 @@
 // --------------------------------------------------------------------
 
 import Router from '@koa/router';
-import { createReadStream } from 'fs';
+import { createReadStream } from 'node:fs';
 import gracefulShutdown from 'http-graceful-shutdown';
 import Application from 'koa';
 import koaBody from 'koa-body';
 import helmet from 'koa-helmet';
-import { join } from 'path';
+import { join } from 'node:path';
 import { createHtml, healthDocObj, statsDocObj, mergeDeep } from './apiDoc';
-import { BodyParserOptions, FallbackOptions, KoaErrors, StaticServeOptions } from './app.interface';
+import { ApiDocMetaValue, ApiDocsMeta, type BodyParserOptions, type FallbackOptions, KoaErrors, type StaticServeOptions } from './app.interface';
 import parseArgs from './args';
 import { autoRoute } from './autoRoute';
 import cors from './cors';
 import { requestStatsMiddleware, requestStats } from './requestStats';
 import { HttpStatusCode } from './httpStatus';
 import jwt from './jwt';
-import { iLogOptions, Logger, LogLevels } from './log';
+import { type iLogOptions, Logger, LogLevels } from './log';
 import { serve } from './static';
 import validators from './validators';
 
@@ -39,7 +39,7 @@ class KoaMicro extends Application {
 
   constructor() {
     super();
-    this.development = (process.env?.DEVELOPMENT) ? true : false;
+    this.development = !!(process.env?.DEVELOPMENT);
     this.staticPath = '';
   }
 
@@ -96,7 +96,7 @@ class KoaMicro extends Application {
         let res = false;
         try {
           res = await options.isReady();
-        } catch (e) {
+        } catch {
           res = false;
         }
         if (res) {
@@ -210,10 +210,8 @@ class KoaMicro extends Application {
   private catchErrorsFn = async (ctx: any, next: any) => {
     try {
       await next();
-    } catch (err: any) {
-      if (err === null) {
-        err = {};
-      }
+    } catch (error: any) {
+      const err: any = error === null ? {} : error;
       let status = Number.isInteger(err.status) ? err.status : 500;
       if (status < 400 || status > 599) { status = 500; }
       const code = err.code || -1;
@@ -260,6 +258,7 @@ class KoaMicro extends Application {
         : Date.now();
 
       // strip control chars (CRLF, ANSI escapes) to prevent log forging
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: control chars are matched on purpose
       const url = String(ctx.originalUrl).replace(/[\u0000-\u001f\u007f]/g, '');
 
       try {
@@ -279,7 +278,7 @@ class KoaMicro extends Application {
 
   private apiHistoryFallbackMiddleware(options?: FallbackOptions) {
     const staticPath = this.staticPath;
-    return function (ctx: any, next: any) {
+    return (ctx: any, next: any) => {
       if (!staticPath) { return next(); }
       if (ctx.method !== 'GET' && ctx.method !== 'HEAD') { return next(); }
       if (!ctx.headers || typeof ctx.headers.accept !== 'string') { return next(); }
@@ -342,6 +341,7 @@ namespace KoaMicro {
 const app = new KoaMicro();
 
 export {
+  ApiDocMetaValue, ApiDocsMeta,
   app, Application, HttpStatusCode,
   KoaErrors, KoaMicro, LogLevels,
   validators

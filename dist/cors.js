@@ -7,7 +7,7 @@ exports.default = (options = {}) => {
         maxAge: 3600
     };
     for (const key in defaultOptions) {
-        if (!Object.prototype.hasOwnProperty.call(options, key)) {
+        if (!Object.hasOwn(options, key)) {
             options[key] = defaultOptions[key];
         }
     }

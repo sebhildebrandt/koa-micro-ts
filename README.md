@@ -44,7 +44,7 @@ Included middleware/libs:
 - dev/production mode detection - see below in this README.md
 - catch errors - detailed docs [CATCHERRORS.md](docs/CATCHERRORS.md)
 - request stats - detailed docs [REQUESTSTATS.md](docs/REQUESTSTATS.md)
-- integrated API doc - detailed docs [APIDOC.md](docs/APIDOC.md)
+- integrated API doc - auto-generated for all `autoRoute` endpoints - detailed docs [APIDOC.md](docs/APIDOC.md)
 
 Most of these modules can be enabled with just **one line of code**.
 Configuration is super simple and lets you create your micro service within
@@ -96,8 +96,8 @@ run unchanged — see the breaking changes and the upgrade path below.
    allowed origins explicitly:
    ```ts
    app.cors({
-     origin: ['https://app.example.com'],
-     credentials: true
+     origin: ["https://app.example.com"],
+     credentials: true,
    });
    ```
    If you relied on the old reflect-any-origin behavior and really want it
@@ -285,7 +285,7 @@ documentation of the used packages to see their options:
 
 > The [`MIT`][license-url] License (MIT)
 >
-> Copyright &copy; 2025 Sebastian Hildebrandt,
+> Copyright &copy; 2026 Sebastian Hildebrandt,
 > [+innovations](http://www.plus-innovations.com).
 >
 > Permission is hereby granted, free of charge, to any person obtaining a copy

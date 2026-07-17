@@ -3,6 +3,7 @@
     "types": ["node"], // @types are no longer auto-discovered (see §1.6)
     "rootDir": "./src",
     "target": "ES2017",
+    "lib": ["ES2022"], // Object.hasOwn etc. — runtime is node >= 18
     "module": "node16",
     "sourceMap": true,
     "outDir": "./dist",

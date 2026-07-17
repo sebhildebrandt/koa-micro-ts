@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
     var desc = Object.getOwnPropertyDescriptor(m, k);
@@ -37,34 +37,19 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.LogLevels = exports.Logger = void 0;
-const fs_1 = require("fs");
-const path_1 = require("path");
-const readline_1 = __importDefault(require("readline"));
-const util_1 = __importDefault(require("util"));
-const zlib = __importStar(require("zlib"));
+const node_fs_1 = require("node:fs");
+const node_path_1 = require("node:path");
+const node_readline_1 = __importDefault(require("node:readline"));
+const zlib = __importStar(require("node:zlib"));
 const Reset = '\x1b[0m';
 const Bright = '\x1b[1m';
 const Dim = '\x1b[2m';
-const Underscore = '\x1b[4m';
-const Blink = '\x1b[5m';
-const Reverse = '\x1b[7m';
-const Hidden = '\x1b[8m';
-const FgBlack = '\x1b[30m';
 const FgRed = '\x1b[31m';
 const FgGreen = '\x1b[32m';
 const FgYellow = '\x1b[33m';
 const FgBlue = '\x1b[34m';
-const FgMagenta = '\x1b[35m';
 const FgCyan = '\x1b[36m';
 const FgWhite = '\x1b[37m';
-const BgBlack = '\x1b[40m';
-const BgRed = '\x1b[41m';
-const BgGreen = '\x1b[42m';
-const BgYellow = '\x1b[43m';
-const BgBlue = '\x1b[44m';
-const BgMagenta = '\x1b[45m';
-const BgCyan = '\x1b[46m';
-const BgWhite = '\x1b[47m';
 const chalk = {
     white(s) {
         return (Bright + FgWhite + s + Reset);
@@ -102,18 +87,10 @@ const LogLevels = {
     all: 7
 };
 exports.LogLevels = LogLevels;
-const str = (obj) => {
-    if (typeof (obj) === 'object') {
-        return util_1.default.inspect(obj, false, null);
-    }
-    else {
-        return obj;
-    }
-};
 const calcMacSize = (val) => {
     let result = 0;
     if (typeof val === 'string') {
-        result = parseInt(val);
+        result = parseInt(val, 10);
         if (val.endsWith('k')) {
             result = result * 1024;
         }
@@ -131,10 +108,10 @@ const calcMacSize = (val) => {
 };
 const zipFile = (source, destination) => {
     const gzip = zlib.createGzip();
-    const inFile = (0, fs_1.createReadStream)(source);
-    const outFile = (0, fs_1.createWriteStream)(destination);
-    inFile.on('end', function () {
-        (0, fs_1.rmSync)(source);
+    const inFile = (0, node_fs_1.createReadStream)(source);
+    const outFile = (0, node_fs_1.createWriteStream)(destination);
+    inFile.on('end', () => {
+        (0, node_fs_1.rmSync)(source);
     });
     inFile.pipe(gzip).pipe(outFile);
 };
@@ -168,7 +145,7 @@ class Logger {
                 const logMsg = this.formatMessage(8, forceTimestamp, forceLogtype, msg || '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -183,7 +160,7 @@ class Logger {
                 const logMsg = this.formatMessage(7, forceTimestamp, forceLogtype, msg || '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -198,7 +175,7 @@ class Logger {
                 const logMsg = this.formatMessage(6, forceTimestamp, forceLogtype, msg || '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -213,7 +190,7 @@ class Logger {
                 const logMsg = this.formatMessage(5, forceTimestamp, forceLogtype, msg || '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -228,7 +205,7 @@ class Logger {
                 const logMsg = this.formatMessage(4, forceTimestamp, forceLogtype, msg || '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -243,7 +220,7 @@ class Logger {
                 const logMsg = this.formatMessage(3, forceTimestamp, forceLogtype, msg || '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -258,7 +235,7 @@ class Logger {
                 const logMsg = this.formatMessage(2, forceTimestamp, forceLogtype, msg || '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -273,7 +250,7 @@ class Logger {
                 const logMsg = this.formatMessage(1, forceTimestamp, forceLogtype, msg !== null && msg !== void 0 ? msg : '');
                 if (this.logToFile) {
                     this.logSize += logMsg.length + 2;
-                    (0, fs_1.appendFileSync)(this.logFileNameFull, logMsg);
+                    (0, node_fs_1.appendFileSync)(this.logFileNameFull, logMsg);
                     this.checkLogRotate();
                 }
                 else {
@@ -286,10 +263,10 @@ class Logger {
                 num = 1;
             }
             for (let i = 0; i < num; i++) {
-                readline_1.default.clearLine(process.stdout, 0);
-                readline_1.default.cursorTo(process.stdout, 0);
-                readline_1.default.moveCursor(process.stdout, 0, -1);
-                readline_1.default.clearLine(process.stdout, 0);
+                node_readline_1.default.clearLine(process.stdout, 0);
+                node_readline_1.default.cursorTo(process.stdout, 0);
+                node_readline_1.default.moveCursor(process.stdout, 0, -1);
+                node_readline_1.default.clearLine(process.stdout, 0);
             }
         };
         this.logLevel = () => {
@@ -372,13 +349,12 @@ class Logger {
         this.level = options && (options.level || options.level === 0) ? options.level : LogLevels.all;
         this.logTimestamp = options ? (options.logTimestamp !== undefined ? options.logTimestamp : true) : true;
         this.logType = options ? (options.logType !== undefined ? options.logType : true) : true;
-        this.logFileName = options && options.logFileName ? options.logFileName : this.logFileName;
-        this.logPath = options && options.logPath ? options.logPath : this.logPath;
+        this.logFileName = (options === null || options === void 0 ? void 0 : options.logFileName) ? options.logFileName : this.logFileName;
+        this.logPath = (options === null || options === void 0 ? void 0 : options.logPath) ? options.logPath : this.logPath;
         this.logFileMaxSize = options && options.logFileMaxSize !== undefined ? calcMacSize(options.logFileMaxSize) : this.logFileMaxSize;
-        this.logFileMaxHistory = options && options.logFileMaxHistory ? options.logFileMaxHistory : this.logFileMaxHistory;
+        this.logFileMaxHistory = (options === null || options === void 0 ? void 0 : options.logFileMaxHistory) ? options.logFileMaxHistory : this.logFileMaxHistory;
         this.logFileZipHistory = options && options.logFileZipHistory !== undefined ? options.logFileZipHistory : this.logFileZipHistory;
         this.logFileExtHistory = this.logFileZipHistory ? '.gz' : '';
-        let index = 0;
         if (this.level >= LogLevels.error) {
             this.levels.error = true;
         }
@@ -403,11 +379,11 @@ class Logger {
         if (this.logFileName) {
             this.logToFile = true;
             if (this.logPath) {
-                (0, fs_1.mkdirSync)(this.logPath, { recursive: true });
+                (0, node_fs_1.mkdirSync)(this.logPath, { recursive: true });
             }
-            this.logFileNameFull = (0, path_1.join)(this.logPath, `${this.logFileName}.log`);
+            this.logFileNameFull = (0, node_path_1.join)(this.logPath, `${this.logFileName}.log`);
             try {
-                const stats = (0, fs_1.statSync)(this.logFileNameFull);
+                const stats = (0, node_fs_1.statSync)(this.logFileNameFull);
                 this.logSize = stats.size;
             }
             catch (_a) {
@@ -419,28 +395,28 @@ class Logger {
         if (this.logFileMaxSize && this.logSize >= this.logFileMaxSize) {
             this.rotateFilesSync();
             if (this.logFileZipHistory) {
-                const zipFileName = (0, path_1.join)(this.logPath, `${this.logFileName}.1.log.gz`);
-                const zipFileSource = (0, path_1.join)(this.logPath, `${this.logFileName}.0.log`);
-                (0, fs_1.renameSync)(this.logFileNameFull, zipFileSource);
+                const zipFileName = (0, node_path_1.join)(this.logPath, `${this.logFileName}.1.log.gz`);
+                const zipFileSource = (0, node_path_1.join)(this.logPath, `${this.logFileName}.0.log`);
+                (0, node_fs_1.renameSync)(this.logFileNameFull, zipFileSource);
                 zipFile(zipFileSource, zipFileName);
             }
             else {
-                const newFileName = (0, path_1.join)(this.logPath, `${this.logFileName}.1.log`);
-                (0, fs_1.renameSync)(this.logFileNameFull, newFileName);
+                const newFileName = (0, node_path_1.join)(this.logPath, `${this.logFileName}.1.log`);
+                (0, node_fs_1.renameSync)(this.logFileNameFull, newFileName);
             }
             this.logSize = 0;
         }
     }
     rotateFilesSync() {
         for (let i = this.logFileMaxHistory; i >= 1; i--) {
-            const oldFilename = (0, path_1.join)(this.logPath, `${this.logFileName}.${i}.log${this.logFileExtHistory}`);
-            const newFilename = (0, path_1.join)(this.logPath, `${this.logFileName}.${i + 1}.log${this.logFileExtHistory}`);
-            if ((0, fs_1.existsSync)(oldFilename)) {
+            const oldFilename = (0, node_path_1.join)(this.logPath, `${this.logFileName}.${i}.log${this.logFileExtHistory}`);
+            const newFilename = (0, node_path_1.join)(this.logPath, `${this.logFileName}.${i + 1}.log${this.logFileExtHistory}`);
+            if ((0, node_fs_1.existsSync)(oldFilename)) {
                 if (i === this.logFileMaxHistory) {
-                    (0, fs_1.rmSync)(oldFilename);
+                    (0, node_fs_1.rmSync)(oldFilename);
                 }
                 else {
-                    (0, fs_1.renameSync)(oldFilename, newFilename);
+                    (0, node_fs_1.renameSync)(oldFilename, newFilename);
                 }
             }
         }

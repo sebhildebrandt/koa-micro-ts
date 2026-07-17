@@ -1,5 +1,5 @@
-import * as path from "path";
-import { app, Application, LogLevels } from "../../dist/index.js";
+import * as path from "node:path";
+import { app, type Application, LogLevels } from "../../dist/index.js";
 
 // setting variables only for demo purposes.
 // You can set this as environment variables

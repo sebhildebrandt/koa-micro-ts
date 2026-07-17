@@ -25,7 +25,7 @@ exports.default = (alias) => {
                 let part = '';
                 for (let i = 1; i < val.length; i++) {
                     part = val.substring(i, i + 1);
-                    if (alias && alias[part]) {
+                    if (alias === null || alias === void 0 ? void 0 : alias[part]) {
                         part = alias[part];
                     }
                     result[part] = true;

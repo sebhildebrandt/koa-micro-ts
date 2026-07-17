@@ -1,14 +1,15 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.serve = serve;
-const path_1 = require("path");
+const node_path_1 = require("node:path");
 const send = require("koa-send");
 function serve(root, opts) {
     var _a;
     opts = opts !== null && opts !== void 0 ? opts : {};
-    if (opts.index !== false)
+    if (opts.index !== false) {
         opts.index = (_a = opts.index) !== null && _a !== void 0 ? _a : 'index.html';
-    opts.root = (0, path_1.resolve)(root);
+    }
+    opts.root = (0, node_path_1.resolve)(root);
     return async function serve(ctx, next) {
         let servePath = ctx.path;
         let mountPoint = '';

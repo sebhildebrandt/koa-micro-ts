@@ -1,4 +1,14 @@
-'use strict';
+
+
+import type { ApiDocsMeta } from '../../../../dist/index';
+
+// auto-generated API doc metadata (no full @api block needed)
+export const _docs: ApiDocsMeta = {
+  index_detail_address_detail: {
+    description: 'Display interleaved id and address params',
+    successExample: 'HTTP/1.1 200 OK\n    {\n      "id": "1",\n      "id2": "2"\n    }'
+  }
+};
 
 /**
  * @api {get} /api/v1/resource/?query Display all query params

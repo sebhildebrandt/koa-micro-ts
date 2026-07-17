@@ -20,7 +20,6 @@ interface iLogOptions {
 }
 declare class Logger {
     private logToFile;
-    private fileStream;
     private logTimestamp;
     private logType;
     private logSize;
@@ -48,4 +47,4 @@ declare class Logger {
     logLevel: () => number;
     private formatMessage;
 }
-export { iLogOptions, Logger, LogLevels };
+export { type iLogOptions, Logger, LogLevels };

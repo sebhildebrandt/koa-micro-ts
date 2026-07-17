@@ -36,7 +36,7 @@ export default (options: any = {}) => {
 
   // set defaultOptions to options
   for (const key in defaultOptions) {
-    if (!Object.prototype.hasOwnProperty.call(options, key)) {
+    if (!Object.hasOwn(options, key)) {
       options[key] = defaultOptions[key];
     }
   }

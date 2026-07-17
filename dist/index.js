@@ -5,13 +5,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.validators = exports.LogLevels = exports.KoaMicro = exports.HttpStatusCode = exports.Application = exports.app = void 0;
 const router_1 = __importDefault(require("@koa/router"));
-const fs_1 = require("fs");
+const node_fs_1 = require("node:fs");
 const http_graceful_shutdown_1 = __importDefault(require("http-graceful-shutdown"));
 const koa_1 = __importDefault(require("koa"));
 exports.Application = koa_1.default;
 const koa_body_1 = __importDefault(require("koa-body"));
 const koa_helmet_1 = __importDefault(require("koa-helmet"));
-const path_1 = require("path");
+const node_path_1 = require("node:path");
 const apiDoc_1 = require("./apiDoc");
 const args_1 = __importDefault(require("./args"));
 const autoRoute_1 = require("./autoRoute");
@@ -96,7 +96,7 @@ class KoaMicro extends koa_1.default {
                     try {
                         res = await options.isReady();
                     }
-                    catch (e) {
+                    catch (_a) {
                         res = false;
                     }
                     if (res) {
@@ -190,10 +190,8 @@ class KoaMicro extends koa_1.default {
             try {
                 await next();
             }
-            catch (err) {
-                if (err === null) {
-                    err = {};
-                }
+            catch (error) {
+                const err = error === null ? {} : error;
                 let status = Number.isInteger(err.status) ? err.status : 500;
                 if (status < 400 || status > 599) {
                     status = 500;
@@ -218,7 +216,7 @@ class KoaMicro extends koa_1.default {
                 });
             }
         };
-        this.development = ((_a = process.env) === null || _a === void 0 ? void 0 : _a.DEVELOPMENT) ? true : false;
+        this.development = !!((_a = process.env) === null || _a === void 0 ? void 0 : _a.DEVELOPMENT);
         this.staticPath = '';
     }
     logger(options) {
@@ -263,7 +261,7 @@ class KoaMicro extends koa_1.default {
     }
     apiHistoryFallbackMiddleware(options) {
         const staticPath = this.staticPath;
-        return function (ctx, next) {
+        return (ctx, next) => {
             if (!staticPath) {
                 return next();
             }
@@ -303,7 +301,7 @@ class KoaMicro extends koa_1.default {
             }
             const redirectUrl = (options === null || options === void 0 ? void 0 : options.index) ? options.index : '/index.html';
             ctx.url = redirectUrl;
-            const src = (0, fs_1.createReadStream)((0, path_1.join)(staticPath, redirectUrl));
+            const src = (0, node_fs_1.createReadStream)((0, node_path_1.join)(staticPath, redirectUrl));
             ctx.response.set("Content-Type", "text/html; charset=utf-8");
             ctx.body = src;
         };

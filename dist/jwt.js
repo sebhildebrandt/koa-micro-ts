@@ -1,9 +1,9 @@
-'use strict';
+"use strict";
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-const fs_1 = require("fs");
+const node_fs_1 = require("node:fs");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 let publicKey;
 let privateKey;
@@ -29,8 +29,8 @@ const init = (options) => {
     config.expires = options.expires || config.expires;
     config.privateKey = options.privateKey || config.privateKey;
     config.publicKey = options.publicKey || config.publicKey;
-    publicKey = (0, fs_1.readFileSync)(config.publicKey);
-    privateKey = (0, fs_1.readFileSync)(config.privateKey);
+    publicKey = (0, node_fs_1.readFileSync)(config.publicKey);
+    privateKey = (0, node_fs_1.readFileSync)(config.privateKey);
 };
 const middleware = () => {
     const opts = {
@@ -125,7 +125,7 @@ const check = async (ctx) => {
             ctx.jwt = JWT.decode(token);
             ctx.jwt.user = user;
         }
-        catch (e) {
+        catch (_b) {
             ctx.jwt = {};
         }
     }

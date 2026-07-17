@@ -1,4 +1,4 @@
-const ScriptFragment = '<script[^>]*>([\\S\\s]*?)<\/script\\s*>';
+const ScriptFragment = '<script[^>]*>([\\S\\s]*?)</script\\s*>';
 
 const strip = (str: string) => {
   return str ? str.replace(/^\s+/, '').replace(/\s+$/, '') : '';
@@ -13,7 +13,7 @@ const stripScripts = (str: string) => {
 const validator = {
   isEmail(str: string) {
     if (!str || str.length > 254) { return null; }
-    return str.match(/^(?:[\w\!\#\$\%\&\'\*\+\-\/\=\?\^\`\{\|\}\~]+\.)*[\w\!\#\$\%\&\'\*\+\-\/\=\?\^\`\{\|\}\~]+@(?:(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-](?!\.)){0,61}[a-zA-Z0-9]?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9\-](?!$)){0,61}[a-zA-Z0-9]?)|(?:\[(?:(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\.){3}(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\]))$/);
+    return str.match(/^(?:[\w!#$%&'*+\-/=?^`{|}~]+\.)*[\w!#$%&'*+\-/=?^`{|}~]+@(?:(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-](?!\.)){0,61}[a-zA-Z0-9]?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-](?!$)){0,61}[a-zA-Z0-9]?)|(?:\[(?:(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\.){3}(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\]))$/);
   },
   isUrl(str: string) {
     // A modified version of the validator from @diegoperini / https://gist.github.com/729294
@@ -60,17 +60,17 @@ const validator = {
     return str.match(/^[a-zA-Z0-9]+$/);
   },
   isAlphanumericExt(str: string) {
-    return str.match(/^[a-zA-Z0-9_\-]+$/);
+    return str.match(/^[a-zA-Z0-9_-]+$/);
   },
   isUsername(str: string) {
     const m = str.match(/\S{2,30}$/);
     return m && m.index === 0;
   },
   isPassword(str: string) {
-    return str.match(/^[a-zA-Z0-9_\-]{3,30}$/);
+    return str.match(/^[a-zA-Z0-9_-]{3,30}$/);
   },
   isPasswordExt(str: string) {
-    return str.match(/^(?=.*[A-Z])(?=.*[!@#$&*_\-])(?=.*[0-9]).{8,20}$/);
+    return str.match(/^(?=.*[A-Z])(?=.*[!@#$&*_-])(?=.*[0-9]).{8,20}$/);
   },
   isNumeric(str: string) {
     return str.match(/^-?[0-9]+$/);
@@ -98,7 +98,7 @@ const validator = {
     }
   },
   isDecimal(str: string) {
-    return str !== '' && str.match(/^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][\+\-]?(?:[0-9]+))?$/);
+    return str !== '' && str.match(/^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
   },
   isDivisibleBy(str: string, n: number) {
     return !(parseFloat(str) % n);
