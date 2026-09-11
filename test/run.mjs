@@ -6,6 +6,7 @@ import './requestStats.test.mjs';
 import './logger.test.mjs';
 import './static.test.mjs';
 import './integration.test.mjs';
+import './instance.test.mjs';
 
 console.log('\nall tests passed');
 process.exit(0);

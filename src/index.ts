@@ -50,7 +50,7 @@ class KoaMicro extends Application {
   };
 
   gracefulShutdown = (options = {}) => {
-    gracefulShutdown(app, options);
+    gracefulShutdown(this, options);
   };
 
   static = (filePath: string, opts?: StaticServeOptions) => {
@@ -198,7 +198,7 @@ class KoaMicro extends Application {
   logger(options: iLogOptions) {
     this.log = new Logger(options);
     if (this.log.logLevel() >= LogLevels.info) {
-      app.use(this.logMiddleware());
+      this.use(this.logMiddleware());
     }
     return this.log;
   }
@@ -313,7 +313,7 @@ class KoaMicro extends Application {
   }
 
   apiHistoryFallback(options?: FallbackOptions) {
-    app.use(this.apiHistoryFallbackMiddleware(options));
+    this.use(this.apiHistoryFallbackMiddleware(options));
   }
 
   catchErrors() {
@@ -327,17 +327,13 @@ class KoaMicro extends Application {
   }
   bodyParser(bodyParserOptions: BodyParserOptions) {
     // set body parser options
-    app.use(koaBody(bodyParserOptions));
+    this.use(koaBody(bodyParserOptions));
 
   }
   close() {
     this.server.close();
   }
 }
-namespace KoaMicro {
-  export class KoaMicro { }
-}
-
 const app = new KoaMicro();
 
 export {

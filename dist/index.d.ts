@@ -51,9 +51,5 @@ declare class KoaMicro extends Application {
     bodyParser(bodyParserOptions: BodyParserOptions): void;
     close(): void;
 }
-declare namespace KoaMicro {
-    class KoaMicro {
-    }
-}
 declare const app: KoaMicro;
 export { ApiDocMetaValue, ApiDocsMeta, app, Application, HttpStatusCode, KoaErrors, KoaMicro, LogLevels, validators };

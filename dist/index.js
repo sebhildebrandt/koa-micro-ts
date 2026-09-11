@@ -35,7 +35,7 @@ class KoaMicro extends koa_1.default {
             this.use((0, koa_helmet_1.default)());
         };
         this.gracefulShutdown = (options = {}) => {
-            (0, http_graceful_shutdown_1.default)(app, options);
+            (0, http_graceful_shutdown_1.default)(this, options);
         };
         this.static = (filePath, opts) => {
             this.staticPath = filePath;
@@ -222,7 +222,7 @@ class KoaMicro extends koa_1.default {
     logger(options) {
         this.log = new log_1.Logger(options);
         if (this.log.logLevel() >= log_1.LogLevels.info) {
-            app.use(this.logMiddleware());
+            this.use(this.logMiddleware());
         }
         return this.log;
     }
@@ -307,7 +307,7 @@ class KoaMicro extends koa_1.default {
         };
     }
     apiHistoryFallback(options) {
-        app.use(this.apiHistoryFallbackMiddleware(options));
+        this.use(this.apiHistoryFallbackMiddleware(options));
     }
     catchErrors() {
         this.use(this.catchErrorsFn);
@@ -319,18 +319,13 @@ class KoaMicro extends koa_1.default {
         }
     }
     bodyParser(bodyParserOptions) {
-        app.use((0, koa_body_1.default)(bodyParserOptions));
+        this.use((0, koa_body_1.default)(bodyParserOptions));
     }
     close() {
         this.server.close();
     }
 }
 exports.KoaMicro = KoaMicro;
-(function (KoaMicro_1) {
-    class KoaMicro {
-    }
-    KoaMicro_1.KoaMicro = KoaMicro;
-})(KoaMicro || (exports.KoaMicro = KoaMicro = {}));
 const app = new KoaMicro();
 exports.app = app;
 //# sourceMappingURL=index.js.map
