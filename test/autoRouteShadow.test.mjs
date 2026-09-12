@@ -24,4 +24,44 @@ assert.equal(warnings.length, 1, 'shadowed auth route warns');
 assert.match(warnings[0], /GET \/api\/v1\/secret is shadowed/, 'names the shadowed route');
 assert.match(warnings[0], /jwt auth will never run/, 'flags the lost auth');
 
+// A wildcard only shadows its own method: a POST wildcard leaves GET routes alone.
+const root2 = mkdtempSync(join(tmpdir(), 'kmt-shadow2-'));
+mkdirSync(join(root2, 'a'));
+mkdirSync(join(root2, 'b'));
+writeFileSync(join(root2, 'a/index.route.js'), 'exports.post_star = async () => {};\n');
+writeFileSync(join(root2, 'b/thing.route.js'), 'exports.index = async () => {};\nexports.post = async () => {};\n');
+
+const warnings2 = [];
+const app2 = { use: () => app2, log: { warn: (m) => warnings2.push(m) } };
+await autoRoute(app2, join(root2, 'a'), '/api/v2');
+await autoRoute(app2, join(root2, 'b'), '/api/v2');
+assert.equal(warnings2.length, 1, 'only the POST route is reported as shadowed');
+assert.match(warnings2[0], /POST \/api\/v2\/thing is shadowed/, 'names the shadowed POST route');
+
+// Exports of one file are registered alphabetically, so a wildcard can shadow a
+// literal sibling route in the same file (post_star before post_users).
+const root3 = mkdtempSync(join(tmpdir(), 'kmt-shadow3-'));
+writeFileSync(join(root3, 'index.route.js'),
+  'exports.post_star = async () => {};\nexports.post_users = async () => {};\nexports.post_detail = async () => {};\n');
+
+const warnings3 = [];
+const app3 = { use: () => app3, log: { warn: (m) => warnings3.push(m) } };
+await autoRoute(app3, root3, '/api');
+assert.equal(warnings3.length, 1, 'only the route sorted after the wildcard warns');
+assert.match(warnings3[0], /POST \/api\/users is shadowed/, 'names the shadowed sibling');
+
+// A non-terminal wildcard (`/api{/*path}/foo`) only matches paths ending in
+// `/foo` and must not be reported as shadowing anything.
+const root4 = mkdtempSync(join(tmpdir(), 'kmt-shadow4-'));
+mkdirSync(join(root4, 'a'));
+mkdirSync(join(root4, 'b'));
+writeFileSync(join(root4, 'a/index.route.js'), 'exports.post_star_foo = async () => {};\n');
+writeFileSync(join(root4, 'b/thing.route.js'), 'exports.post = async () => {};\n');
+
+const warnings4 = [];
+const app4 = { use: () => app4, log: { warn: (m) => warnings4.push(m) } };
+await autoRoute(app4, join(root4, 'a'), '/api');
+await autoRoute(app4, join(root4, 'b'), '/api', true);
+assert.deepEqual(warnings4, [], 'a non-terminal wildcard shadows nothing');
+
 console.log('autoRoute shadowing: passed');

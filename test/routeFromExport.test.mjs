@@ -10,6 +10,21 @@ const cases = [
   ['/users/', 'get', { method: 'get', url: '/users/get' }],
   ['/users/', 'set', { method: 'get', url: '/users/set' }],
   ['/users/', 'star', { method: 'get', url: '/users{/*path}' }],
+  // wildcards work for every method and combine with params
+  ['/users/', 'post_star', { method: 'post', url: '/users{/*path}' }],
+  ['/users/', 'put_star', { method: 'put', url: '/users{/*path}' }],
+  ['/users/', 'delete_star', { method: 'delete', url: '/users{/*path}' }],
+  ['/users/', 'put_detail_star', { method: 'put', url: '/users/:id{/*path}' }],
+  ['/users/', 'delete_detail_address_star', { method: 'delete', url: '/users/:id/address{/*path}' }],
+  ['/users/', 'post_star_foo', { method: 'post', url: '/users{/*path}/foo' }],
+  // a second wildcard gets its own name so registration stays valid
+  ['/users/', 'star_star', { method: 'get', url: '/users{/*path}{/*path2}' }],
+  // segment-exact: a literal `stars` is NOT turned into a wildcard
+  ['/users/stars/', 'index', { method: 'get', url: '/users/stars/' }],
+  // a `star` DIRECTORY stays literal — only export-name tokens become wildcards
+  ['/files/star/', 'index', { method: 'get', url: '/files/star/' }],
+  ['/files/star/', 'detail', { method: 'get', url: '/files/star/:id' }],
+  ['/files/star/', 'post_star', { method: 'post', url: '/files/star{/*path}' }],
   ['/users/', 'detail', { method: 'get', url: '/users/:id' }],
   ['/users/', 'post', { method: 'post', url: '/users/' }],
   ['/users/', 'put_detail', { method: 'put', url: '/users/:id' }],
@@ -61,6 +76,8 @@ const starUrl = routeFromExport('/users/', 'star').url;
 const starApp = new Koa();
 const starRouter = new Router();
 starRouter.get(starUrl, (ctx) => { ctx.body = { path: ctx.params.path ?? '' }; });
+starRouter.post(routeFromExport('/users/', 'post_star').url, (ctx) => { ctx.body = { post: ctx.params.path ?? '' }; });
+starRouter.put(routeFromExport('/users/', 'put_detail_star').url, (ctx) => { ctx.body = { id: ctx.params.id, path: ctx.params.path ?? '' }; });
 starApp.use(starRouter.routes());
 const server = starApp.listen(0);
 try {
@@ -70,6 +87,11 @@ try {
     assert.equal(res.status, 200, `star matches ${url}`);
     assert.deepEqual(await res.json(), { path: expectedPath }, `star params for ${url}`);
   }
+  // wildcards on writing methods carry the remainder the same way
+  const post = await fetch(`${base}/users/a/b`, { method: 'POST' });
+  assert.deepEqual(await post.json(), { post: 'a/b' }, 'post_star params');
+  const put = await fetch(`${base}/users/42/x/y`, { method: 'PUT' });
+  assert.deepEqual(await put.json(), { id: '42', path: 'x/y' }, 'put_detail_star params');
 } finally {
   server.close();
 }

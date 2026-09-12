@@ -51,7 +51,20 @@ exports.index_detail_address_detail = async (ctx: any, next: any) => {
   ctx.body = ctx.params; // changed in v6
 };
 
-// wildcard → GET /api/v1/resource{/*path}; ctx.params.path is undefined at the base
+// wildcards work for every method → /api/v1/resource{/*path}
+// ctx.params.path is undefined at the base itself
 exports.star = async (ctx: any, next: any) => {
-  ctx.body = { path: ctx.params.path ?? '' };
+  ctx.body = { method: 'GET', path: ctx.params.path ?? '' };
+};
+
+exports.post_star = async (ctx: any, next: any) => {
+  ctx.body = { method: 'POST', path: ctx.params.path ?? '' };
+};
+
+exports.put_star = async (ctx: any, next: any) => {
+  ctx.body = { method: 'PUT', path: ctx.params.path ?? '' };
+};
+
+exports.delete_star = async (ctx: any, next: any) => {
+  ctx.body = { method: 'DELETE', path: ctx.params.path ?? '' };
 };

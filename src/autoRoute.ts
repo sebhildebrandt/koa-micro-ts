@@ -33,13 +33,13 @@ const routerSuffixTs = '.route.ts';
 
 // Maps the first token of an export name to its HTTP method and an optional
 // literal first segment. Kept identical to the historic behaviour for
-// backwards compatibility (`get` → `/get`, `set` → `/set`, `star` → `{/*path}`).
+// backwards compatibility (`get` → `/get`, `set` → `/set`, `star` → wildcard).
 const heads: { [key: string]: { method: string; seg?: string } } = {
   index: { method: 'get' },
   list: { method: 'get' },
   get: { method: 'get', seg: 'get' },
   set: { method: 'get', seg: 'set' },
-  star: { method: 'get', seg: '{*path}' },
+  star: { method: 'get', seg: 'star' },
   detail: { method: 'get', seg: 'detail' },
   post: { method: 'post' },
   put: { method: 'put' },
@@ -49,11 +49,13 @@ const heads: { [key: string]: { method: string; seg?: string } } = {
 /**
  * Turns an exported function name into an HTTP method + URL, relative to the
  * file's base URL. The first token picks the method; every following token is
- * appended as a path segment — `detail` becomes a route parameter, anything
- * else stays a literal segment. This allows arbitrary depth and interleaving
- * literal segments with params, e.g.:
+ * appended as a path segment — `detail` becomes a route parameter, `star` a
+ * wildcard, anything else stays a literal segment. This allows arbitrary depth
+ * and interleaving literal segments with params, e.g.:
  *   delete_detail_address_detail → DELETE /<base>/:id/address/:id2
  *   post_detail_orders           → POST   /<base>/:id/orders
+ *   post_star                    → POST   /<base>{/*path}
+ *   put_detail_star              → PUT    /<base>/:id{/*path}
  * Returns null for unknown export names (they are ignored, as before).
  */
 export const routeFromExport = (baseUrl: string, key: string): { method: string; url: string } | null => {
@@ -81,10 +83,22 @@ export const routeFromExport = (baseUrl: string, key: string): { method: string;
     return n === 1 ? '/:id' : `/:id${n}`;
   });
 
-  // path-to-regexp 8 needs a named wildcard; `{/*path}` (slash inside the
-  // optional group) also matches the base itself, with and without a trailing
-  // slash. `join` cannot produce that form, so fix it up here.
-  url = url.replace('/{*path}', '{/*path}');
+  // Replace each whole `/star` segment that came from the export name with a
+  // named wildcard — path-to-regexp 8 rejects a bare `*`. The slash sits inside
+  // the optional group so the route also matches its base, with and without a
+  // trailing slash. `star` segments of the file path stay literal, so a `star`
+  // directory keeps serving `/star` as before.
+  const baseStars = (baseUrl.replace(/\\/g, '/').match(/\/star(?=\/|$)/g) || []).length;
+  let seen = 0;
+  let w = 0;
+  url = url.replace(/\/star(?=\/|$)/g, (match) => {
+    seen += 1;
+    if (seen <= baseStars) {
+      return match;
+    }
+    w += 1;
+    return w === 1 ? '{/*path}' : `{/*path${w}}`;
+  });
 
   return { method: head.method, url };
 };
@@ -120,9 +134,9 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
   // Wildcards registered earlier swallow everything below their base, including
   // routes added by a later autoRoute() call — a public wildcard would silently
   // shadow authenticated routes. Warn instead of failing silently.
-  app.wildcardPrefixes = app.wildcardPrefixes ?? [];
-  const shadowedBy = (url: string): string | undefined =>
-    app.wildcardPrefixes.find((p: string) => url === p || url.startsWith(`${p}/`));
+  app.wildcardRoutes = app.wildcardRoutes ?? [];
+  const shadowedBy = (method: string, url: string): { method: string; url: string; prefix: string } | undefined =>
+    app.wildcardRoutes.find((w: any) => w.method === method && (url === w.prefix || url.startsWith(`${w.prefix}/`)));
 
   const routes: any = new Router({
     prefix: mountpoint
@@ -182,12 +196,16 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
             autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, auth, docsMeta[key] ?? reducedDocs[key]);
           }
           const fullUrl = `${mountpoint}${route.url}`;
-          const shadow = shadowedBy(fullUrl);
+          const shadow = shadowedBy(route.method, fullUrl);
           if (shadow) {
-            app?.log?.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow}{/*path}${auth ? ' — its jwt auth will never run' : ''}`);
+            app?.log?.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow.url}${auth ? ' — its jwt auth will never run' : ''}`);
           }
-          if (key === 'star') {
-            app.wildcardPrefixes.push(fullUrl.replace('{/*path}', ''));
+          // Only a wildcard in the last segment swallows everything below its
+          // base; `/x{/*path}/foo` matches paths ending in `/foo` and shadows
+          // nothing.
+          const terminalWildcard = /\{\/\*path\d*\}$/.exec(fullUrl);
+          if (terminalWildcard) {
+            app.wildcardRoutes.push({ method: route.method, url: fullUrl, prefix: fullUrl.slice(0, terminalWildcard.index) });
           }
           if (app?.log?.level && app.log.level === LogLevels.all) {
             app.log.note(`       ${fullUrl}   ---   ${route.method} - Function: ${key}`, false, false);

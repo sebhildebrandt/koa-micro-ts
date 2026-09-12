@@ -17,7 +17,7 @@ const heads = {
     list: { method: 'get' },
     get: { method: 'get', seg: 'get' },
     set: { method: 'get', seg: 'set' },
-    star: { method: 'get', seg: '{*path}' },
+    star: { method: 'get', seg: 'star' },
     detail: { method: 'get', seg: 'detail' },
     post: { method: 'post' },
     put: { method: 'put' },
@@ -42,7 +42,17 @@ const routeFromExport = (baseUrl, key) => {
         n += 1;
         return n === 1 ? '/:id' : `/:id${n}`;
     });
-    url = url.replace('/{*path}', '{/*path}');
+    const baseStars = (baseUrl.replace(/\\/g, '/').match(/\/star(?=\/|$)/g) || []).length;
+    let seen = 0;
+    let w = 0;
+    url = url.replace(/\/star(?=\/|$)/g, (match) => {
+        seen += 1;
+        if (seen <= baseStars) {
+            return match;
+        }
+        w += 1;
+        return w === 1 ? '{/*path}' : `{/*path${w}}`;
+    });
     return { method: head.method, url };
 };
 exports.routeFromExport = routeFromExport;
@@ -66,8 +76,8 @@ const autoRoute = async (app, routepath, mountpoint, auth) => {
     var _a, _b, _c, _d, _e, _f, _g;
     mountpoint = mountpoint !== null && mountpoint !== void 0 ? mountpoint : '';
     auth = auth !== null && auth !== void 0 ? auth : false;
-    app.wildcardPrefixes = (_a = app.wildcardPrefixes) !== null && _a !== void 0 ? _a : [];
-    const shadowedBy = (url) => app.wildcardPrefixes.find((p) => url === p || url.startsWith(`${p}/`));
+    app.wildcardRoutes = (_a = app.wildcardRoutes) !== null && _a !== void 0 ? _a : [];
+    const shadowedBy = (method, url) => app.wildcardRoutes.find((w) => w.method === method && (url === w.prefix || url.startsWith(`${w.prefix}/`)));
     const routes = new router_1.default({
         prefix: mountpoint
     });
@@ -113,12 +123,13 @@ const autoRoute = async (app, routepath, mountpoint, auth) => {
                         (0, apiDoc_1.autoDocEntry)(docObj, group, route.method, `${mountpoint}${route.url}`, auth, (_d = docsMeta[key]) !== null && _d !== void 0 ? _d : reducedDocs[key]);
                     }
                     const fullUrl = `${mountpoint}${route.url}`;
-                    const shadow = shadowedBy(fullUrl);
+                    const shadow = shadowedBy(route.method, fullUrl);
                     if (shadow) {
-                        (_e = app === null || app === void 0 ? void 0 : app.log) === null || _e === void 0 ? void 0 : _e.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow}{/*path}${auth ? ' — its jwt auth will never run' : ''}`);
+                        (_e = app === null || app === void 0 ? void 0 : app.log) === null || _e === void 0 ? void 0 : _e.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow.url}${auth ? ' — its jwt auth will never run' : ''}`);
                     }
-                    if (key === 'star') {
-                        app.wildcardPrefixes.push(fullUrl.replace('{/*path}', ''));
+                    const terminalWildcard = /\{\/\*path\d*\}$/.exec(fullUrl);
+                    if (terminalWildcard) {
+                        app.wildcardRoutes.push({ method: route.method, url: fullUrl, prefix: fullUrl.slice(0, terminalWildcard.index) });
                     }
                     if (((_f = app === null || app === void 0 ? void 0 : app.log) === null || _f === void 0 ? void 0 : _f.level) && app.log.level === log_1.LogLevels.all) {
                         app.log.note(`       ${fullUrl}   ---   ${route.method} - Function: ${key}`, false, false);

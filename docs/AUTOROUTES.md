@@ -125,40 +125,128 @@ param: `detail` → `:id`, the second → `:id2`, the third → `:id3`, and so o
 
 ### Wildcard routes
 
-`exports.star` generates a catch-all route `GET /<base>{/*path}` that matches
-the base itself (with and without a trailing slash) and any number of
-sub-segments. The matched remainder is available as `ctx.params.path` — a
+The token `star` becomes a wildcard segment — for **every** method, and at any
+position in the export name, just like `detail`:
+
+```
+exports.star                  →  GET    /<base>{/*path}
+exports.post_star             →  POST   /<base>{/*path}
+exports.put_star              →  PUT    /<base>{/*path}
+exports.delete_star           →  DELETE /<base>{/*path}
+exports.put_detail_star       →  PUT    /<base>/:id{/*path}
+exports.delete_detail_star    →  DELETE /<base>/:id{/*path}
+```
+
+A wildcard matches its base (with and without a trailing slash) and any number
+of sub-segments. The matched remainder is available as `ctx.params.path` — a
 string like `'pages/intro'`, or **`undefined`** when nothing follows the base:
 
 ```ts
-// routes/wikis/index.route.ts  →  GET /api/v1/wikis{/*path}
+// routes/wikis/index.route.ts
 exports.star = async (ctx: any, next: any) => {
-  const rest = ctx.params.path ?? '';   // /api/v1/wikis/pages/intro → 'pages/intro'
-  ctx.body = { rest };                  // /api/v1/wikis            → ''
+  const path = ctx.params.path ?? '';    // GET    /api/v1/wikis/pages/intro → 'pages/intro'
+  ctx.body = await wiki.read(path);
+};
+
+exports.put_star = async (ctx: any, next: any) => {
+  const path = ctx.params.path ?? '';    // PUT    /api/v1/wikis/pages/intro
+  ctx.body = await wiki.write(path, ctx.request.body);
+};
+
+exports.delete_star = async (ctx: any, next: any) => {
+  await wiki.remove(ctx.params.path ?? ''); // DELETE /api/v1/wikis/pages/intro
+  ctx.status = 204;
 };
 ```
 
-A wildcard shadows everything below its base that is registered **after** it.
-Within one file that is not an issue (exports are registered in alphabetical
-order, and `star` sorts last), but routes from **sub-directories** of the same
-base are registered after the parent file and therefore never reached:
-`resource/index.route.ts` exporting `star` swallows
-`resource/sub/index.route.ts`. Put the wildcard in the deepest directory that
-should own it.
+This makes a fully path-based resource API expressible through `autoRoute`
+alone — including the generated API doc and, with `auth`, the automatic
+`jwt.middleware()` on every wildcard handler.
+
+> **Security — validate `ctx.params.path` before touching the file system or a
+> database.** It is raw, URL-**decoded**, attacker-controlled input: percent
+> encoding is resolved *after* the router matched, so the normalization a
+> browser or proxy applies to `../` does not protect you.
+>
+> | request | `ctx.params.path` |
+> |---|---|
+> | `/wikis/..%2f..%2fetc%2fpasswd` | `../../etc/passwd` |
+> | `/wikis/a%2Fb` | `a/b` (extra segment boundary) |
+> | `/wikis/%00x` | `\u0000x` (NUL byte) |
+>
+> Confine it to a root directory before use, and reject what does not resolve
+> inside it:
+>
+> ```ts
+> import { join, resolve, sep } from 'node:path';
+>
+> const ROOT = resolve('/srv/wiki');
+>
+> const safePath = (ctx: any): string => {
+>   const rel = ctx.params.path ?? '';
+>   const target = resolve(join(ROOT, rel));
+>   if (target !== ROOT && !target.startsWith(ROOT + sep)) {
+>     ctx.throw(400, 'Invalid path');
+>   }
+>   return target;
+> };
+>
+> exports.star = async (ctx: any, next: any) => {
+>   ctx.body = await readFile(safePath(ctx), 'utf8');
+> };
+> ```
+>
+> A NUL byte makes Node's `fs` calls throw, so it ends up as a 500 unless you
+> reject `\0` explicitly for a clean 400.
+>
+> The same applies to keys used in a query — pass the value as a parameter, and
+> validate its shape (for example `/^[\w/-]+$/`) instead of interpolating it.
+> The built-in `app.static()` already confines to its root; a wildcard handler
+> does not.
+
+A second `star` in the same export name gets its own param name (`path2`,
+`path3`, …), so `star_foo_star` → `/<base>{/*path}/foo{/*path2}` registers
+without a name clash.
+
+> Only tokens of the **export name** become wildcards. A `star` **directory**
+> stays a literal `/star` segment (unlike `detail`, which is converted in
+> directory names too), and `stars` or other names merely containing `star` are
+> untouched — the match is segment-exact. So a literal `star` segment is still
+> possible, just not from an export name.
+
+A wildcard shadows everything below its base **for its own method** that is
+registered after it, and registration order is not source order:
+
+- exports of one file are registered **alphabetically**, so `post_star` is
+  registered before `post_users` and swallows `POST /<base>/users`
+  (`post_detail` is safe — it sorts before `post_star`)
+- route files are collected in `readdirSync` order, where files and
+  sub-directories are interleaved by name and the order is not guaranteed by
+  Node at all — so whether `resource/index.route.ts` exporting `star` swallows
+  the `GET` routes of `resource/sub/index.route.ts` depends on that order
+
+So do not rely on ordering: put a wildcard on the deepest path that should own
+it, and keep literal sibling routes on a different prefix. The warning
+`autoRoute` emits for every route registered below an existing wildcard of the
+same method is the reliable signal:
+
+```
+WARN | autoRoute: POST /api/users is shadowed by the wildcard route /api{/*path}
+```
 
 > **Security:** this also applies across `autoRoute()` calls. A **public**
-> wildcard mounted at a prefix swallows every **authenticated** route mounted
-> at the same prefix afterwards — the `jwt.middleware()` of those routes never
-> runs and the public handler answers instead:
+> wildcard mounted at a prefix swallows every **authenticated** route of the
+> same method mounted at that prefix afterwards — the `jwt.middleware()` of
+> those routes never runs and the public handler answers instead:
 >
 > ```ts
 > await app.autoRoute(publicRoutes, '/api/v1');        // exports.star at the base
 > await app.autoRoute(privateRoutes, '/api/v1', true); // never reached → 200 without a token
 > ```
 >
-> `autoRoute` logs a warning for every route it registers below an existing
-> wildcard (log level `warn` and above). Mount wildcards on their own prefix,
-> or register them after all other `autoRoute()` calls.
+> The same warning covers this case (log level `warn` and above). Mount
+> wildcards on their own prefix, or register them after all other
+> `autoRoute()` calls.
 
 > **Changed in v6:** the generated path used to be a bare `/*` and the
 > remainder was `ctx.params[0]` (an empty string when nothing followed). A bare

@@ -66,6 +66,12 @@ run unchanged — see the breaking changes and the upgrade path below.
 - Wildcard routes (`exports.star`) now generate a **named** wildcard
   `{/*path}` instead of a bare `/*`. A bare `*` is rejected by path-to-regexp 8
   and threw on route registration (`Missing parameter name at index ...`)
+- `star` is now a regular token like `detail`: it works for **every** method and
+  at any position in the export name (`post_star`, `put_detail_star`,
+  `delete_star`, …), so a path-based resource API can be expressed through
+  `autoRoute` alone — with API doc and automatic `jwt.middleware()`. Only export
+  names are affected: a `star` **directory** still maps to a literal `/star`
+  segment
 - The matched remainder is no longer an unnamed index param: use
   `ctx.params.path` instead of `ctx.params[0]`. It is `undefined` (not `''`)
   when nothing follows the base, so default it when you post-process it
@@ -95,9 +101,9 @@ rule: replace `router.get('/files/*', ...)` with
 `router.get('/files{/*path}', ...)`.
 
 - `autoRoute()` now logs a **warning** when it registers a route below an
-  already registered wildcard. That combination is a silent authorization
-  hole: a public wildcard swallows authenticated routes mounted at the same
-  prefix afterwards, so their `jwt.middleware()` never runs — see
+  already registered wildcard of the same method. That combination is a silent
+  authorization hole: a public wildcard swallows authenticated routes mounted
+  at the same prefix afterwards, so their `jwt.middleware()` never runs — see
   [AUTOROUTES.md](docs/AUTOROUTES.md)
 
 ## Version 5 - Breaking Changes
