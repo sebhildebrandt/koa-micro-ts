@@ -17,7 +17,7 @@ const heads = {
     list: { method: 'get' },
     get: { method: 'get', seg: 'get' },
     set: { method: 'get', seg: 'set' },
-    star: { method: 'get', seg: '*' },
+    star: { method: 'get', seg: '{*path}' },
     detail: { method: 'get', seg: 'detail' },
     post: { method: 'post' },
     put: { method: 'put' },
@@ -42,6 +42,7 @@ const routeFromExport = (baseUrl, key) => {
         n += 1;
         return n === 1 ? '/:id' : `/:id${n}`;
     });
+    url = url.replace('/{*path}', '{/*path}');
     return { method: head.method, url };
 };
 exports.routeFromExport = routeFromExport;
@@ -62,15 +63,17 @@ const readdirSyncRecursive = (filePath, allFiles) => {
     catch (_a) { }
 };
 const autoRoute = async (app, routepath, mountpoint, auth) => {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g;
     mountpoint = mountpoint !== null && mountpoint !== void 0 ? mountpoint : '';
     auth = auth !== null && auth !== void 0 ? auth : false;
+    app.wildcardPrefixes = (_a = app.wildcardPrefixes) !== null && _a !== void 0 ? _a : [];
+    const shadowedBy = (url) => app.wildcardPrefixes.find((p) => url === p || url.startsWith(`${p}/`));
     const routes = new router_1.default({
         prefix: mountpoint
     });
     const files = [];
     let docObj = app.apiDocObj;
-    if (((_a = app === null || app === void 0 ? void 0 : app.log) === null || _a === void 0 ? void 0 : _a.level) && app.log.level === log_1.LogLevels.all) {
+    if (((_b = app === null || app === void 0 ? void 0 : app.log) === null || _b === void 0 ? void 0 : _b.level) && app.log.level === log_1.LogLevels.all) {
         app.log.note(`\n   Auto-Install Routes: (${auth ? 'private/auth' : 'public'})\n   Path: ${routepath}\n`, false, false);
     }
     readdirSyncRecursive(routepath, files);
@@ -85,7 +88,7 @@ const autoRoute = async (app, routepath, mountpoint, auth) => {
             }
             const reducedDocs = app.apiDoc ? (0, apiDoc_1.parseReducedDocs)(fileName) : {};
             const obj = await import(fileName);
-            const docsMeta = obj._docs || ((_b = obj.default) === null || _b === void 0 ? void 0 : _b._docs) || {};
+            const docsMeta = obj._docs || ((_c = obj.default) === null || _c === void 0 ? void 0 : _c._docs) || {};
             let baseUrl = relfile;
             if (baseUrl.endsWith(routerSuffixJs)) {
                 baseUrl = baseUrl.substring(0, baseUrl.length - routerSuffixJs.length);
@@ -107,17 +110,25 @@ const autoRoute = async (app, routepath, mountpoint, auth) => {
                         routes[route.method](route.url, obj[key]);
                     }
                     if (app.apiDoc) {
-                        (0, apiDoc_1.autoDocEntry)(docObj, group, route.method, `${mountpoint}${route.url}`, auth, (_c = docsMeta[key]) !== null && _c !== void 0 ? _c : reducedDocs[key]);
+                        (0, apiDoc_1.autoDocEntry)(docObj, group, route.method, `${mountpoint}${route.url}`, auth, (_d = docsMeta[key]) !== null && _d !== void 0 ? _d : reducedDocs[key]);
                     }
-                    if (((_d = app === null || app === void 0 ? void 0 : app.log) === null || _d === void 0 ? void 0 : _d.level) && app.log.level === log_1.LogLevels.all) {
-                        app.log.note(`       ${mountpoint}${route.url}   ---   ${route.method} - Function: ${key}`, false, false);
+                    const fullUrl = `${mountpoint}${route.url}`;
+                    const shadow = shadowedBy(fullUrl);
+                    if (shadow) {
+                        (_e = app === null || app === void 0 ? void 0 : app.log) === null || _e === void 0 ? void 0 : _e.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow}{/*path}${auth ? ' — its jwt auth will never run' : ''}`);
+                    }
+                    if (key === 'star') {
+                        app.wildcardPrefixes.push(fullUrl.replace('{/*path}', ''));
+                    }
+                    if (((_f = app === null || app === void 0 ? void 0 : app.log) === null || _f === void 0 ? void 0 : _f.level) && app.log.level === log_1.LogLevels.all) {
+                        app.log.note(`       ${fullUrl}   ---   ${route.method} - Function: ${key}`, false, false);
                     }
                 }
             }
         }
     }
     app.use(routes.routes()).use(routes.allowedMethods());
-    if (((_e = app === null || app === void 0 ? void 0 : app.log) === null || _e === void 0 ? void 0 : _e.level) && app.log.level === log_1.LogLevels.all) {
+    if (((_g = app === null || app === void 0 ? void 0 : app.log) === null || _g === void 0 ? void 0 : _g.level) && app.log.level === log_1.LogLevels.all) {
         app.log.note('', false, false);
     }
     if (app.apiDoc) {

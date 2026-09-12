@@ -1,13 +1,11 @@
-
-
 import type { ApiDocsMeta } from '../../../../dist/index';
 
 // auto-generated API doc metadata (no full @api block needed)
 export const _docs: ApiDocsMeta = {
   index_detail_address_detail: {
     description: 'Display interleaved id and address params',
-    successExample: 'HTTP/1.1 200 OK\n    {\n      "id": "1",\n      "id2": "2"\n    }'
-  }
+    successExample: 'HTTP/1.1 200 OK\n    {\n      "id": "1",\n      "id2": "2"\n    }',
+  },
 };
 
 /**
@@ -45,10 +43,15 @@ exports.index = async (ctx: any, next: any) => {
  */
 
 exports.detail = async (ctx: any, next: any) => {
-  ctx.body = ctx.params;
+  ctx.body = ctx.params; // changed in v6
 };
 
 // interleaved literal + param segments → GET /api/v1/resource/:id/address/:id2
 exports.index_detail_address_detail = async (ctx: any, next: any) => {
-  ctx.body = ctx.params;
+  ctx.body = ctx.params; // changed in v6
+};
+
+// wildcard → GET /api/v1/resource{/*path}; ctx.params.path is undefined at the base
+exports.star = async (ctx: any, next: any) => {
+  ctx.body = { path: ctx.params.path ?? '' };
 };

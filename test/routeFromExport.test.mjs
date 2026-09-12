@@ -9,7 +9,7 @@ const cases = [
   ['/users/', 'list', { method: 'get', url: '/users/' }],
   ['/users/', 'get', { method: 'get', url: '/users/get' }],
   ['/users/', 'set', { method: 'get', url: '/users/set' }],
-  ['/users/', 'star', { method: 'get', url: '/users/*' }],
+  ['/users/', 'star', { method: 'get', url: '/users{/*path}' }],
   ['/users/', 'detail', { method: 'get', url: '/users/:id' }],
   ['/users/', 'post', { method: 'post', url: '/users/' }],
   ['/users/', 'put_detail', { method: 'put', url: '/users/:id' }],
@@ -45,3 +45,33 @@ for (const [base, key, expected] of cases) {
 }
 
 console.log(`routeFromExport: ${cases.length} cases passed`);
+
+// Every generated URL must be registrable on the real router (path-to-regexp 8
+// rejects a bare `*`), and `star` must still match the base and any subpath.
+const { default: Router } = await import('@koa/router');
+for (const [base, key, expected] of cases) {
+  if (!expected) { continue; }
+  const router = new Router();
+  router[expected.method](expected.url, () => {});
+}
+// star must match the base (with and without trailing slash) and any subpath,
+// and hand the remainder to the handler as `ctx.params.path`.
+const { default: Koa } = await import('koa');
+const starUrl = routeFromExport('/users/', 'star').url;
+const starApp = new Koa();
+const starRouter = new Router();
+starRouter.get(starUrl, (ctx) => { ctx.body = { path: ctx.params.path ?? '' }; });
+starApp.use(starRouter.routes());
+const server = starApp.listen(0);
+try {
+  const base = `http://localhost:${server.address().port}`;
+  for (const [url, expectedPath] of [['/users', ''], ['/users/', ''], ['/users/a/b', 'a/b']]) {
+    const res = await fetch(base + url);
+    assert.equal(res.status, 200, `star matches ${url}`);
+    assert.deepEqual(await res.json(), { path: expectedPath }, `star params for ${url}`);
+  }
+} finally {
+  server.close();
+}
+
+console.log('routeFromExport: star wildcard passed');

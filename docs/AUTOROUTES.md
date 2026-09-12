@@ -123,6 +123,48 @@ You of course can do it the same for `put`, `post`, and `delete` methods.
 There is **no depth limit** — every `detail` in the export name becomes the next
 param: `detail` → `:id`, the second → `:id2`, the third → `:id3`, and so on.
 
+### Wildcard routes
+
+`exports.star` generates a catch-all route `GET /<base>{/*path}` that matches
+the base itself (with and without a trailing slash) and any number of
+sub-segments. The matched remainder is available as `ctx.params.path` — a
+string like `'pages/intro'`, or **`undefined`** when nothing follows the base:
+
+```ts
+// routes/wikis/index.route.ts  →  GET /api/v1/wikis{/*path}
+exports.star = async (ctx: any, next: any) => {
+  const rest = ctx.params.path ?? '';   // /api/v1/wikis/pages/intro → 'pages/intro'
+  ctx.body = { rest };                  // /api/v1/wikis            → ''
+};
+```
+
+A wildcard shadows everything below its base that is registered **after** it.
+Within one file that is not an issue (exports are registered in alphabetical
+order, and `star` sorts last), but routes from **sub-directories** of the same
+base are registered after the parent file and therefore never reached:
+`resource/index.route.ts` exporting `star` swallows
+`resource/sub/index.route.ts`. Put the wildcard in the deepest directory that
+should own it.
+
+> **Security:** this also applies across `autoRoute()` calls. A **public**
+> wildcard mounted at a prefix swallows every **authenticated** route mounted
+> at the same prefix afterwards — the `jwt.middleware()` of those routes never
+> runs and the public handler answers instead:
+>
+> ```ts
+> await app.autoRoute(publicRoutes, '/api/v1');        // exports.star at the base
+> await app.autoRoute(privateRoutes, '/api/v1', true); // never reached → 200 without a token
+> ```
+>
+> `autoRoute` logs a warning for every route it registers below an existing
+> wildcard (log level `warn` and above). Mount wildcards on their own prefix,
+> or register them after all other `autoRoute()` calls.
+
+> **Changed in v6:** the generated path used to be a bare `/*` and the
+> remainder was `ctx.params[0]` (an empty string when nothing followed). A bare
+> `*` is rejected by path-to-regexp 8 (`@koa/router` 15) — see the v6 breaking
+> changes in the [README](../README.md).
+
 ### Mixing params and literal path segments
 
 The export name is split on `_`: the first token selects the HTTP method, every

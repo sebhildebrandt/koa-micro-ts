@@ -33,13 +33,13 @@ const routerSuffixTs = '.route.ts';
 
 // Maps the first token of an export name to its HTTP method and an optional
 // literal first segment. Kept identical to the historic behaviour for
-// backwards compatibility (`get` → `/get`, `set` → `/set`, `star` → `/*`).
+// backwards compatibility (`get` → `/get`, `set` → `/set`, `star` → `{/*path}`).
 const heads: { [key: string]: { method: string; seg?: string } } = {
   index: { method: 'get' },
   list: { method: 'get' },
   get: { method: 'get', seg: 'get' },
   set: { method: 'get', seg: 'set' },
-  star: { method: 'get', seg: '*' },
+  star: { method: 'get', seg: '{*path}' },
   detail: { method: 'get', seg: 'detail' },
   post: { method: 'post' },
   put: { method: 'put' },
@@ -81,6 +81,11 @@ export const routeFromExport = (baseUrl: string, key: string): { method: string;
     return n === 1 ? '/:id' : `/:id${n}`;
   });
 
+  // path-to-regexp 8 needs a named wildcard; `{/*path}` (slash inside the
+  // optional group) also matches the base itself, with and without a trailing
+  // slash. `join` cannot produce that form, so fix it up here.
+  url = url.replace('/{*path}', '{/*path}');
+
   return { method: head.method, url };
 };
 
@@ -111,6 +116,13 @@ const readdirSyncRecursive = (filePath: string, allFiles: string[]) => {
 export const autoRoute = async (app: any, routepath: string, mountpoint: string, auth?: boolean): Promise<void> => {
   mountpoint = mountpoint ?? '';
   auth = auth ?? false;
+
+  // Wildcards registered earlier swallow everything below their base, including
+  // routes added by a later autoRoute() call — a public wildcard would silently
+  // shadow authenticated routes. Warn instead of failing silently.
+  app.wildcardPrefixes = app.wildcardPrefixes ?? [];
+  const shadowedBy = (url: string): string | undefined =>
+    app.wildcardPrefixes.find((p: string) => url === p || url.startsWith(`${p}/`));
 
   const routes: any = new Router({
     prefix: mountpoint
@@ -169,8 +181,16 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
           if (app.apiDoc) {
             autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, auth, docsMeta[key] ?? reducedDocs[key]);
           }
+          const fullUrl = `${mountpoint}${route.url}`;
+          const shadow = shadowedBy(fullUrl);
+          if (shadow) {
+            app?.log?.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow}{/*path}${auth ? ' — its jwt auth will never run' : ''}`);
+          }
+          if (key === 'star') {
+            app.wildcardPrefixes.push(fullUrl.replace('{/*path}', ''));
+          }
           if (app?.log?.level && app.log.level === LogLevels.all) {
-            app.log.note(`       ${mountpoint}${route.url}   ---   ${route.method} - Function: ${key}`, false, false);
+            app.log.note(`       ${fullUrl}   ---   ${route.method} - Function: ${key}`, false, false);
           }
         }
       }

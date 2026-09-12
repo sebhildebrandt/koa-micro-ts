@@ -1,6 +1,7 @@
 // Runs all *.test.mjs checks. Each test file self-executes its asserts on import
 // and throws on failure. Run after a build:  npm test
 import './routeFromExport.test.mjs';
+import './autoRouteShadow.test.mjs';
 import './validators.test.mjs';
 import './requestStats.test.mjs';
 import './logger.test.mjs';

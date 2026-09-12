@@ -60,6 +60,46 @@ payloads, the generated API doc page is HTML-escaped and request stats can no
 longer grow memory unbounded. It also moves to koa 3 and Node 18+. Most apps
 run unchanged — see the breaking changes and the upgrade path below.
 
+## Version 6 - Breaking Changes
+
+- Dependencies: `@koa/router` 15 (path-to-regexp 8)
+- Wildcard routes (`exports.star`) now generate a **named** wildcard
+  `{/*path}` instead of a bare `/*`. A bare `*` is rejected by path-to-regexp 8
+  and threw on route registration (`Missing parameter name at index ...`)
+- The matched remainder is no longer an unnamed index param: use
+  `ctx.params.path` instead of `ctx.params[0]`. It is `undefined` (not `''`)
+  when nothing follows the base, so default it when you post-process it
+
+Before (v5):
+
+```ts
+// routes/wikis/index.route.ts  →  GET /api/v1/wikis/*
+exports.star = async (ctx: any, next: any) => {
+  const rest = ctx.params[0];           // 'pages/intro', '' at the base
+  ctx.body = { segments: rest.split('/') };
+};
+```
+
+After (v6):
+
+```ts
+// routes/wikis/index.route.ts  →  GET /api/v1/wikis{/*path}
+exports.star = async (ctx: any, next: any) => {
+  const rest = ctx.params.path ?? '';   // 'pages/intro', undefined at the base
+  ctx.body = { segments: rest.split('/') };
+};
+```
+
+Routes you register manually via `newRouter()`/`useRouter()` follow the same
+rule: replace `router.get('/files/*', ...)` with
+`router.get('/files{/*path}', ...)`.
+
+- `autoRoute()` now logs a **warning** when it registers a route below an
+  already registered wildcard. That combination is a silent authorization
+  hole: a public wildcard swallows authenticated routes mounted at the same
+  prefix afterwards, so their `jwt.middleware()` never runs — see
+  [AUTOROUTES.md](docs/AUTOROUTES.md)
+
 ## Version 5 - Breaking Changes
 
 - Dependencies: koa 3
