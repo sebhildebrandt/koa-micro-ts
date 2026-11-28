@@ -49,23 +49,36 @@ class KoaMicro extends Application {
 
   private shutdownOptions?: ShutdownOptions;
   private shuttingDown = false;
+  private wiredServer?: Server;
 
-  // http-graceful-shutdown needs the http.Server, so wiring is deferred until start()
   gracefulShutdown = (options: ShutdownOptions = {}) => {
+    if (this.wiredServer) {
+      this.log.warn('gracefulShutdown: already enabled, options ignored');
+      return;
+    }
     this.shutdownOptions = options;
-    if (this.server) { this.wireShutdown(); }
+    this.wireShutdown();
   };
 
   private wireShutdown() {
     const options = this.shutdownOptions;
-    if (!this.server || !options) { return; }
+    if (!this.server || !options || this.wiredServer) { return; }
+    this.wiredServer = this.server;
     gracefulShutdown(this.server, {
       ...options,
       preShutdown: async (signal?: string) => {
         // let load balancers drain via /ready before connections are closed
+        const wasReady = this.ready;
         this.shuttingDown = true;
         this.ready = false;
-        if (options.preShutdown) { await options.preShutdown(signal); }
+        try {
+          await options.preShutdown?.(signal);
+        } catch (err) {
+          // shutdown is aborted and may be retried, so the instance must serve again
+          this.shuttingDown = false;
+          this.ready = wasReady;
+          throw err;
+        }
       }
     });
   }
@@ -109,9 +122,7 @@ class KoaMicro extends Application {
       status.check = 'readyness';
       status.status = 'not ready';
       ctx.status = 503; // service unavailable
-      if (this.shuttingDown) {
-        // stays 503
-      } else if (options?.isReady) {
+      if (!this.shuttingDown && options?.isReady) {
         let res = false;
         try {
           res = await options.isReady();
@@ -183,7 +194,8 @@ class KoaMicro extends Application {
     return jwt;
   };
 
-  start = (port = 3000, host?: string): Promise<Server> => {
+  start = async (port = 3000, host?: string): Promise<Server> => {
+    if (this.server) { throw new Error('start: server is already running'); }
     // if APIDox is enabled, add route
     if (this.apiDoc) {
       const router = new Router();
@@ -202,16 +214,16 @@ class KoaMicro extends Application {
     }
 
     const server = this.listen(port, host);
-    this.server = server;
-    this.wireShutdown();
-    return new Promise((resolve, reject) => {
-      const onError = (err: Error) => reject(err);
-      server.once('error', onError);
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
       server.once('listening', () => {
-        server.off('error', onError);
-        resolve(server);
+        server.off('error', reject);
+        resolve();
       });
     });
+    this.server = server;
+    this.wireShutdown();
+    return server;
   };
 
   log = new Logger({

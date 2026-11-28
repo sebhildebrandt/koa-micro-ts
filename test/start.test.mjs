@@ -10,6 +10,11 @@ assert.ok(port > 0, 'port 0 picks a free port');
 
 const b = new KoaMicro();
 await assert.rejects(b.start(port, '127.0.0.1'), { code: 'EADDRINUSE' }, 'start rejects when the port is taken');
+await b.close();
+
+const c = new KoaMicro();
+await assert.rejects(c.start(70000), { code: 'ERR_SOCKET_BAD_PORT' }, 'invalid port rejects instead of throwing');
+await c.close();
 
 await a.close();
 assert.equal(server.listening, false, 'close resolves after the server stopped');

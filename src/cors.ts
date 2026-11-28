@@ -30,18 +30,12 @@
 import type { CorsOptions } from './app.interface';
 
 export default (options: CorsOptions = {}) => {
-  const defaultOptions: any = {
+  const defaultOptions: CorsOptions = {
     allowMethods: ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'],
     credentials: false,
     maxAge: 3600 // 1h
   };
-
-  // set defaultOptions to options
-  for (const key in defaultOptions) {
-    if (!Object.hasOwn(options, key)) {
-      (options as any)[key] = defaultOptions[key];
-    }
-  }
+  options = { ...defaultOptions, ...options };
 
   return async (ctx?: any, next?: any) => {
     // request origin (the actual cross-origin source)

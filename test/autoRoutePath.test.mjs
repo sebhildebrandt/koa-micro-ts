@@ -2,10 +2,11 @@
 // resolve it relative to dist/autoRoute.js).
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { relative } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { autoRoute } from '../dist/autoRoute.js';
 
-const dir = mkdtempSync('kmt-relpath-');
+const dir = mkdtempSync(join(tmpdir(), 'kmt-relpath-'));
 try {
   writeFileSync(`${dir}/hello.route.js`, 'exports.index = async (ctx) => { ctx.body = "hi"; };\n');
   let mounted;

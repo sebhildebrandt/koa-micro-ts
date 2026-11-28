@@ -11,6 +11,7 @@ import './integration.test.mjs';
 import './instance.test.mjs';
 import './shutdown.test.mjs';
 import './start.test.mjs';
+import './shutdownEdge.test.mjs';
 
 console.log('\nall tests passed');
 process.exit(0);

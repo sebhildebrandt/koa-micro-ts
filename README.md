@@ -67,12 +67,14 @@ run unchanged — see the breaking changes and the upgrade path below.
   once the server is listening and **rejects** on listen errors (e.g.
   `EADDRINUSE`). Calls without `await` keep working; an unhandled rejection
   terminates the process just like the former unhandled `error` event did.
-  `start(0)` now binds a free port instead of falling back to `3000`
+  `start(0)` now binds a free port instead of falling back to `3000`. Calling `start()` again while the server is running rejects
 - `app.close()` returns a `Promise<void>` that resolves once the server stopped
 - Options are typed instead of `any`: `app.cors(CorsOptions)`,
   `app.jwt(JwtOptions)`, `app.health(HealthOptions)`,
   `app.gracefulShutdown(ShutdownOptions)`, `app.args: Args`. All types are
-  exported. Code that passed invalid option values may no longer compile
+  exported. Code that passed invalid option values may no longer compile.
+  `app.args` values are `string | number | boolean`, so narrow them before use,
+  e.g. `app.start(Number(app.args.port) || 3000)`
 - `app.stats()` keeps its counters per app instance instead of one global store
 
 ```ts
@@ -315,6 +317,10 @@ npm install
 npm run build-example
 npm run example
 ```
+
+For development, run `npm run dev:build` (recompiles library and example on
+change) and `npm run dev` (restarts the example when the output changes) in two
+terminals.
 
 Now try the following routes in your browser:
 

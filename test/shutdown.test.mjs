@@ -32,8 +32,7 @@ app.gracefulShutdown({
   preShutdown: async () => { readyDuringShutdown = await get('/ready'); },
   finally: () => finished(),
 });
-app.start(port);
-await new Promise((r) => { if (app.server.listening) { r(); } else { app.server.once('listening', r); } });
+await app.start(port);
 
 const slow = get('/slow');
 await new Promise((r) => setTimeout(r, 50));

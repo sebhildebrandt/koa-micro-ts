@@ -157,7 +157,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
     if (file.endsWith(routerSuffixJs) || file.endsWith(routerSuffixTs)) {
 
 
-      const relfile = file.substring(root.length, 1000);
+      const relfile = file.substring(root.length).replace(/\\/g, '/');
 
       const fileName = join(root, relfile);
 

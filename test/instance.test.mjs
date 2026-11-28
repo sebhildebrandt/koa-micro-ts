@@ -18,11 +18,7 @@ app.apiHistoryFallback();
 const router = new Router();
 router.post('/echo', (ctx) => { ctx.body = { body: ctx.request.body }; });
 app.useRouter(router);
-app.start(port);
-
-await new Promise((res) => {
-  if (app.server.listening) { res(); } else { app.server.once('listening', res); }
-});
+await app.start(port);
 
 try {
   const body = await new Promise((resolve, reject) => {
@@ -43,5 +39,5 @@ try {
 
   console.log('instance: passed');
 } finally {
-  app.close();
+  await app.close();
 }

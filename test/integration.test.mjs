@@ -8,11 +8,7 @@ const port = 4399;
 const app = new KoaMicro();
 app.health({ name: 'test', version: '1.0.0' });
 app.stats('/stats');
-app.start(port);
-
-await new Promise((res) => {
-  if (app.server.listening) { res(); } else { app.server.once('listening', res); }
-});
+await app.start(port);
 
 const get = (path) => new Promise((resolve, reject) => {
   http.get({ host: '127.0.0.1', port, path }, (res) => {
@@ -55,5 +51,5 @@ try {
 
   console.log('integration: passed');
 } finally {
-  app.close();
+  await app.close();
 }
