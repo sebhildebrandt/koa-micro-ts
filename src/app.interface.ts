@@ -87,6 +87,10 @@ export interface JwtOptions {
   publicKey?: string;
   // token claim holding the granted scopes (space separated string or array), dot paths allowed
   scopeClaim?: string;
+  // required `iss` claim; also set by jwt.sign()
+  issuer?: string;
+  // required `aud` claim (token must contain one of them); also set by jwt.sign()
+  audience?: string | string[];
 }
 
 export type ShutdownOptions = GracefulShutdown.Options;

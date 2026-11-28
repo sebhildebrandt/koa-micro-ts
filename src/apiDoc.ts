@@ -878,4 +878,4 @@ const createHtml = (apiDocObj: any) => {
   return html;
 };
 
-export { attachRouteMeta, autoDocEntry, createHtml, healthDocObj, mergeDeep, parseFileApiDoc, parseReducedDocs, statsDocObj };
+export { attachRouteMeta, autoDocEntry, createHtml, escapeHtml, healthDocObj, mergeDeep, parseFileApiDoc, parseReducedDocs, statsDocObj };

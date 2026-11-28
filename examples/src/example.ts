@@ -52,6 +52,8 @@ app.apiDoc = "/api/doc";
 // OpenAPI 3.1 JSON (e.g. for Swagger UI, Postman or client generators)
 app.openApi = "/api/openapi.json";
 app.openApiInfo = { title: "koa-micro-ts example", version: "1.0.0" };
+// Swagger UI for the OpenAPI document (needs: npm install swagger-ui-dist)
+app.swaggerUi = "/api/swagger";
 
 // enable helpth endpoint (defaults to /health)
 app.health({

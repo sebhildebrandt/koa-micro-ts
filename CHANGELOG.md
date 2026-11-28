@@ -5,8 +5,8 @@ Earlier releases are described in the [README](README.md).
 
 ## [7.0.0] - 2026-11-28
 
-Version 7 adds request validation, OpenAPI export, scope-based authorization
-and request ids, fixes graceful shutdown and route ordering, and modernizes the
+Version 7 adds request validation, OpenAPI export with Swagger UI, scope-based
+authorization, JWT issuer/audience checks and request ids, fixes graceful shutdown and route ordering, and modernizes the
 API (promise-based `start()` / `close()`, typed options, Node 20).
 
 ### Breaking changes
@@ -61,6 +61,12 @@ await app.close();
   the API doc entries; `_schema` schemas become parameters and request bodies,
   `_scopes` become security requirements. Protected by `apiDocAuth`.
   See [OPENAPI.md](docs/OPENAPI.md).
+- **Swagger UI** with `app.swaggerUi = '/api/swagger'` for the OpenAPI
+  document. Assets come from the optional peer dependency `swagger-ui-dist`
+  and are served locally, compatible with the CSP of `app.helmet()`.
+- **JWT issuer / audience** checks: `app.jwt({ issuer, audience })` rejects
+  tokens of other issuers or audiences; `jwt.sign()` adds `iss` and `aud`.
+  See [JWT.md](docs/JWT.md).
 - **Request ids** with `app.requestId()`: accepts a valid incoming
   `X-Request-Id` or generates a UUID, exposes it in `ctx.state.requestId` and
   the response header, and adds it to request and error logs.

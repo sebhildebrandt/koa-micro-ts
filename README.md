@@ -48,7 +48,7 @@ Included middleware/libs:
 - catch errors - detailed docs [CATCHERRORS.md](docs/CATCHERRORS.md)
 - request stats - detailed docs [REQUESTSTATS.md](docs/REQUESTSTATS.md)
 - integrated API doc - auto-generated for all `autoRoute` endpoints - detailed docs [APIDOC.md](docs/APIDOC.md)
-- OpenAPI 3.1 export (Swagger UI, Postman, client generators), including `_schema` validation schemas - detailed docs [OPENAPI.md](docs/OPENAPI.md)
+- OpenAPI 3.1 export and optional Swagger UI (Postman, client generators), including `_schema` validation schemas - detailed docs [OPENAPI.md](docs/OPENAPI.md)
 
 Most of these modules can be enabled with just **one line of code**.
 Configuration is super simple and lets you create your micro service within
@@ -57,7 +57,8 @@ minutes.
 ## New Release 7
 
 Version 7 adds schema validation for routes (zod, valibot, ... via Standard
-Schema), an OpenAPI 3.1 export, scopes per route and request ids. Graceful
+Schema), an OpenAPI 3.1 export with Swagger UI, scopes per route, JWT
+issuer/audience checks and request ids. Graceful
 shutdown now really drains in-flight requests, auto-routes are registered by
 specificity, and `app.start()` / `app.close()` return promises. It requires
 Node 20+. See the breaking changes below and the full
@@ -381,6 +382,7 @@ API documentation
 
 - `http://localhost:3000/api/doc` (HTML)
 - `http://localhost:3000/api/openapi.json` (OpenAPI 3.1)
+- `http://localhost:3000/api/swagger` (Swagger UI)
 
 ## Advanced usage
 

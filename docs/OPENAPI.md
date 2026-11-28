@@ -44,6 +44,30 @@ supports it out of the box. They take precedence over `@apiParam` / `@apiBody`
 tags. Libraries without that interface still validate, but only the tags end
 up in the document.
 
+## Swagger UI
+
+Serve an interactive [Swagger UI](https://swagger.io/tools/swagger-ui/) for the
+document (including *Try it out* and the *Authorize* button for bearer tokens):
+
+```
+npm install swagger-ui-dist
+```
+
+```
+app.openApi = '/api/openapi.json';
+app.swaggerUi = '/api/swagger';
+```
+
+`swagger-ui-dist` is an optional peer dependency — it is only needed if you use
+`app.swaggerUi`, and `app.start()` rejects with a hint if it is missing (or if
+`app.openApi` is not set). The assets are served from your service itself, not
+from a CDN, and the page uses no inline scripts, so it works with the default
+Content Security Policy of `app.helmet()`.
+
+With `app.apiDocAuth = true` the OpenAPI document requires a token, which the
+browser cannot send when Swagger UI loads it — enable Swagger UI only where the
+document may be public (e.g. in development).
+
 ## Protecting the document
 
 The document exposes your complete API structure. It uses the same protection

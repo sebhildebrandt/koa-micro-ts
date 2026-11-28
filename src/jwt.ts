@@ -36,7 +36,9 @@ const config: any = {
   expires: 43200, // in seconds. Default: 12h
   privateKey: 'rs256.priv',
   publicKey: 'rs256.pub',
-  scopeClaim: 'scope'
+  scopeClaim: 'scope',
+  issuer: undefined as string | undefined,
+  audience: undefined as string | string[] | undefined
 };
 
 const JWT: any = {
@@ -57,11 +59,19 @@ const init = (options: JwtOptions = {}) => {
   config.privateKey = options.privateKey || config.privateKey;
   config.publicKey = options.publicKey || config.publicKey;
   config.scopeClaim = options.scopeClaim || config.scopeClaim;
+  config.issuer = options.issuer || config.issuer;
+  config.audience = options.audience || config.audience;
 
   // always (re)load keys so a second init() with new paths is not silently ignored
   publicKey = readFileSync(config.publicKey);
   privateKey = readFileSync(config.privateKey);
 };
+
+// read per request, so init() order relative to middleware() does not matter
+const claimChecks = () => ({
+  ...(config.issuer ? { issuer: config.issuer } : {}),
+  ...(config.audience ? { audience: config.audience } : {})
+});
 
 const middleware = () => {
   //  module.exports = function (opts) {
@@ -110,7 +120,7 @@ const middleware = () => {
     }
 
     try {
-      user = await JWT.verify(token, secret, opts);
+      user = await JWT.verify(token, secret, { ...opts, ...claimChecks() });
       // only expose the verified payload — never unverified decode() results
       ctx.jwt = user;
     } catch (e: any) {
@@ -129,9 +139,16 @@ const middleware = () => {
   return middleWare;
 };
 
-const sign = (claims: any, expiresIn: any) => {
+const sign = (claims: any, expiresIn?: any) => {
   expiresIn = expiresIn || config.expires || 3600;
-  return _jwt.sign(claims, privateKey, { algorithm: config.algorithm, expiresIn });
+  // jsonwebtoken rejects issuer/audience options when the payload already has iss/aud
+  const isObject = typeof claims === 'object' && claims !== null;
+  return _jwt.sign(claims, privateKey, {
+    algorithm: config.algorithm,
+    expiresIn,
+    ...(config.issuer && isObject && !('iss' in claims) ? { issuer: config.issuer } : {}),
+    ...(config.audience && isObject && !('aud' in claims) ? { audience: config.audience } : {})
+  });
 };
 
 const check = async (ctx: any) => {
@@ -162,7 +179,7 @@ const check = async (ctx: any) => {
   if (secret && token) {
     try {
       // only expose the verified payload — never unverified decode() results
-      user = await JWT.verify(token, secret, opts);
+      user = await JWT.verify(token, secret, { ...opts, ...claimChecks() });
       ctx.jwt = JWT.decode(token);
       ctx.jwt.user = user;
     } catch {

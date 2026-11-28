@@ -60,6 +60,26 @@ const config: any = {
 Tokens are always verified with the configured `publicKey`. Since version 7 a
 `ctx.state.secret` set by another middleware is ignored.
 
+## Issuer and audience
+
+By default every token signed with your key is accepted — also one that was
+issued for a different service sharing that key. Set `issuer` and/or
+`audience` to bind tokens to your service:
+
+```
+const jwt = app.jwt({
+  privateKey: join(__dirname, '/rs256.priv'),
+  publicKey: join(__dirname, '/rs256.pub'),
+  issuer: 'https://auth.example.com',
+  audience: 'orders-api',            // or ['orders-api', 'billing-api']
+});
+```
+
+- `jwt.middleware()` and `jwt.check()` reject tokens whose `iss` differs or
+  whose `aud` does not contain one of the configured audiences (`401`).
+- `jwt.sign()` adds `iss` and `aud` automatically, unless the claims already
+  contain them.
+
 ## Scopes per route
 
 To restrict routes to tokens with certain scopes (e.g. `users:write`), see

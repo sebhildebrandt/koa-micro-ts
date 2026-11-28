@@ -24,6 +24,7 @@ import { autoRoute } from './autoRoute';
 import cors from './cors';
 import { createOpenApi } from './openApi';
 import { requestId } from './requestId';
+import { swaggerUiRouter } from './swaggerUi';
 import { requireScopes } from './scopes';
 import { validate } from './validate';
 import { createRequestStats } from './requestStats';
@@ -103,6 +104,9 @@ class KoaMicro extends Application {
   openApi = '';
 
   openApiInfo: OpenApiInfo = {};
+
+  // path of a Swagger UI page for the openApi document (needs the optional package swagger-ui-dist)
+  swaggerUi = '';
 
   private docsEnabled() {
     return !!(this.apiDoc || this.openApi);
@@ -247,6 +251,16 @@ class KoaMicro extends Application {
         router.get(this.openApi, handler);
       }
       this.use(router.routes());
+    }
+
+    if (this.swaggerUi) {
+      if (!this.openApi) {
+        throw new Error('app.swaggerUi requires app.openApi to be set');
+      }
+      if (this.apiDocAuth) {
+        this.log.warn('swaggerUi: the OpenAPI document is protected by apiDocAuth, Swagger UI cannot load it without a token');
+      }
+      this.use(swaggerUiRouter(this.swaggerUi, this.openApi, this.openApiInfo.title ?? process.env.APP_NAME).routes());
     }
 
     const server = this.listen(port, host);
