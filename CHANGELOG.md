@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to this project are documented in this file.
-Earlier releases are described in the [README](README.md).
+Releases before 5.0.0 are described in the [README](README.md).
 
 ## [7.0.0] - 2026-11-28
 
@@ -111,4 +111,104 @@ await app.close();
   22 and 24.
 - `dist/` is no longer tracked in git (built on `prepare`).
 
+## [6.0.1] - 2026-09-12
+
+### Changed
+
+- `star` is a regular export-name token like `detail`: wildcards work for
+  every method and at any position (`post_star`, `put_detail_star`,
+  `delete_star`, …). Further wildcards in one route are named `path2`, `path3`, …
+  A `star` directory still maps to a literal `/star` segment.
+
+### Fixed
+
+- The shadowing warning only considers wildcards of the same method in the
+  last segment.
+
+## [6.0.0] - 2026-09-12
+
+### Breaking changes
+
+- Wildcard routes (`exports.star`) generate a named wildcard `{/*path}`
+  instead of a bare `/*`, which path-to-regexp 8 (`@koa/router` 15) rejects
+  on route registration. The route also matches its base path.
+- The matched rest is in `ctx.params.path` instead of `ctx.params[0]` and is
+  `undefined` when nothing follows the base. Manual routes need the same
+  change: `router.get('/files{/*path}', ...)` instead of `'/files/*'`.
+
+### Added
+
+- `autoRoute()` logs a warning when a route is registered below an already
+  registered wildcard. Such a route is never reached, so a public wildcard
+  would silently skip the `jwt.middleware()` of later authenticated routes.
+
+## [5.2.1] - 2026-09-11
+
+### Fixed
+
+- `bodyParser()`, `logger()`, `apiHistoryFallback()` and `gracefulShutdown()`
+  use the instance they are called on instead of the exported singleton.
+- Typings: removed the empty `KoaMicro` namespace merge.
+
+## [5.2.0] - 2026-07-17
+
+### Added
+
+- Automatic API doc entries for all `autoRoute` endpoints (method, path,
+  group, auth flag). Hand-written `@api` blocks still win. Descriptions via an
+  exported `_docs` object (`ApiDocsMeta`) or a short JSDoc comment above the
+  handler. See [APIDOC.md](docs/APIDOC.md).
+
+### Internal
+
+- Linting with Biome instead of ESLint (`npm run lint`).
+- Dependency updates: @koa/router 15.7, http-graceful-shutdown 4.
+
+## [5.1.0] - 2026-07-15
+
+Version bump only, no functional changes.
+
+## [5.0.0] - 2026-07-15
+
+Security-hardening release based on a full security audit. See the
+[README](README.md#version-5---breaking-changes) for the upgrade path.
+
+### Breaking changes
+
+- **Node.js 18** or later is required; moves to koa 3, @koa/router 15,
+  koa-body 8 and koa-helmet 9.
+- **CORS:** default `credentials` is `false`, default `origin` is `*` instead
+  of reflecting the request origin. `credentials: true` requires an explicit
+  `origin`. `origin` also accepts an allowlist array or a function.
+- **`catchErrors()`:** 5xx responses only contain `Internal Server Error` in
+  production unless the error sets `expose: true`.
+- **JWT:** `ctx.jwt` contains only the verified payload, also available as
+  `ctx.state.user`.
+- **`apiHistoryFallback()`:** requests accepting `text/html` or `*/*` get the
+  fallback (before both were required).
+- **Request stats:** `pathCounts` is capped at 1000 paths, further paths are
+  counted under `(other)`.
+
+### Added
+
+- Auto-route export names support interleaved params at any depth
+  (e.g. `detail_comments_detail` → `/:id/comments/:id2`).
+- Assert-based test suite (`npm test`).
+
+### Security
+
+- The API doc page is HTML-escaped.
+- Request stats can no longer grow memory unbounded.
+
+### Deprecated
+
+- `validators.sanitize()` and `validators.stripAll()`: not a reliable defense
+  against injection.
+
 [7.0.0]: https://github.com/sebhildebrandt/koa-micro-ts/compare/v6.0.1...v7.0.0
+[6.0.1]: https://github.com/sebhildebrandt/koa-micro-ts/compare/v6.0.0...v6.0.1
+[6.0.0]: https://github.com/sebhildebrandt/koa-micro-ts/compare/v5.2.1...v6.0.0
+[5.2.1]: https://github.com/sebhildebrandt/koa-micro-ts/compare/v5.2.0...v5.2.1
+[5.2.0]: https://github.com/sebhildebrandt/koa-micro-ts/compare/v5.1.0...v5.2.0
+[5.1.0]: https://github.com/sebhildebrandt/koa-micro-ts/compare/v5.0.0...v5.1.0
+[5.0.0]: https://github.com/sebhildebrandt/koa-micro-ts/compare/v4.1.1...v5.0.0

@@ -64,6 +64,16 @@ specificity, and `app.start()` / `app.close()` return promises. It requires
 Node 20+. See the breaking changes below and the full
 [CHANGELOG](CHANGELOG.md).
 
+## New Release 6
+
+Version 6 makes wildcard routes work with `@koa/router` 15 (path-to-regexp 8):
+`exports.star` now generates a named wildcard `{/*path}` and the matched rest
+is available as `ctx.params.path`. `star` is a regular export-name token, so
+wildcards work for every method and at any position (`post_star`,
+`put_detail_star`, …). `autoRoute()` warns when a wildcard shadows routes
+registered later below the same prefix, which would silently skip their JWT
+check. See the breaking changes below.
+
 ## New Release 5
 
 Version 5 is a security-hardening release. Based on a full security audit,
