@@ -83,6 +83,10 @@ run unchanged — see the breaking changes and the upgrade path below.
 - The JWT middleware always verifies with the configured public key: a
   `ctx.state.secret` set by another middleware is no longer used. It allowed any
   upstream middleware to swap the verification key
+- `autoRoute()` registers the routes of one call by specificity (literal
+  segments before params before wildcards) instead of file and alphabetical
+  export order. `/users/me` or `/users/get` are no longer swallowed by
+  `/users/:id`; if you relied on the old order, a different handler may answer
 
 ```ts
 const server = await app.start(3000);

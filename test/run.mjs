@@ -2,6 +2,7 @@
 // and throws on failure. Run after a build:  npm test
 import './routeFromExport.test.mjs';
 import './autoRouteShadow.test.mjs';
+import './autoRouteOrder.test.mjs';
 import './autoRoutePath.test.mjs';
 import './validators.test.mjs';
 import './requestStats.test.mjs';

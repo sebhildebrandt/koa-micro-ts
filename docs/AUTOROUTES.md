@@ -214,21 +214,15 @@ without a name clash.
 > untouched — the match is segment-exact. So a literal `star` segment is still
 > possible, just not from an export name.
 
-A wildcard shadows everything below its base **for its own method** that is
-registered after it, and registration order is not source order:
+Within one `autoRoute()` call the routes of all files are registered **by
+specificity**, independent of file and export order: per path segment, literal
+segments come before params, params before wildcards. So `/users/me` (from
+`users/me.route.ts`) and `/users/get` win over `/users/:id`, and
+`/files/get` wins over `/files{/*path}`.
 
-- exports of one file are registered **alphabetically**, so `post_star` is
-  registered before `post_users` and swallows `POST /<base>/users`
-  (`post_detail` is safe — it sorts before `post_star`)
-- route files are collected in `readdirSync` order, where files and
-  sub-directories are interleaved by name and the order is not guaranteed by
-  Node at all — so whether `resource/index.route.ts` exporting `star` swallows
-  the `GET` routes of `resource/sub/index.route.ts` depends on that order
-
-So do not rely on ordering: put a wildcard on the deepest path that should own
-it, and keep literal sibling routes on a different prefix. The warning
-`autoRoute` emits for every route registered below an existing wildcard of the
-same method is the reliable signal:
+A wildcard still shadows everything below its base **for its own method** that
+is registered by a **later** `autoRoute()` call. The warning `autoRoute` emits
+for every such route is the reliable signal:
 
 ```
 WARN | autoRoute: POST /api/users is shadowed by the wildcard route /api{/*path}

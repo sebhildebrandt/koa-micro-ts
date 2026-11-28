@@ -38,17 +38,18 @@ await autoRoute(app2, join(root2, 'b'), '/api/v2');
 assert.equal(warnings2.length, 1, 'only the POST route is reported as shadowed');
 assert.match(warnings2[0], /POST \/api\/v2\/thing is shadowed/, 'names the shadowed POST route');
 
-// Exports of one file are registered alphabetically, so a wildcard can shadow a
-// literal sibling route in the same file (post_star before post_users).
+// Within one autoRoute() call routes are sorted by specificity, so a wildcard in
+// the same file no longer shadows its literal or param siblings.
 const root3 = mkdtempSync(join(tmpdir(), 'kmt-shadow3-'));
 writeFileSync(join(root3, 'index.route.js'),
   'exports.post_star = async () => {};\nexports.post_users = async () => {};\nexports.post_detail = async () => {};\n');
 
 const warnings3 = [];
-const app3 = { use: () => app3, log: { warn: (m) => warnings3.push(m) } };
+let mounted3;
+const app3 = { use: (m) => { mounted3 ??= m; return app3; }, log: { warn: (m) => warnings3.push(m) } };
 await autoRoute(app3, root3, '/api');
-assert.equal(warnings3.length, 1, 'only the route sorted after the wildcard warns');
-assert.match(warnings3[0], /POST \/api\/users is shadowed/, 'names the shadowed sibling');
+assert.deepEqual(warnings3, [], 'no shadowing within one call');
+assert.deepEqual(mounted3.router.stack.map((l) => l.path), ['/api/users', '/api/:id', '/api{/*path}'], 'literal, param, wildcard');
 
 // A non-terminal wildcard (`/api{/*path}/foo`) only matches paths ending in
 // `/foo` and must not be reported as shadowing anything.

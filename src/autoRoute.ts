@@ -106,6 +106,24 @@ export const routeFromExport = (baseUrl: string, key: string): { method: string;
   return { method: head.method, url };
 };
 
+// literal < :param < wildcard per segment; a path ending earlier sorts before a wildcard continuing it
+const segmentRanks = (url: string): number[] =>
+  url.replace(/\{\/\*/g, '/{*').split('/').filter(Boolean).map((seg) => (seg.startsWith('{*') ? 2 : seg.startsWith(':') ? 1 : 0));
+
+// Registration order decides which route wins, so more specific routes go first:
+// /users/me before /users/:id before /users{/*path}, regardless of file or export order.
+export const compareRouteSpecificity = (a: string, b: string): number => {
+  const ra = segmentRanks(a);
+  const rb = segmentRanks(b);
+  for (let i = 0; i < Math.max(ra.length, rb.length); i++) {
+    const diff = (ra[i] ?? -1) - (rb[i] ?? -1);
+    if (diff !== 0) {
+      return diff;
+    }
+  }
+  return 0;
+};
+
 const readdirSyncRecursive = (filePath: string, allFiles: string[]) => {
   try {
     const stats = statSync(filePath);
@@ -147,6 +165,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
     prefix: mountpoint
   });
   const files: any = [];
+  const pending: { method: string; url: string; fullUrl: string; handlers: any[] }[] = [];
   let docObj: any = app.apiDocObj;
   const docs = !!(app.apiDoc || app.openApi);
 
@@ -217,7 +236,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
             const label = `autoRoute: ${relfile}: _schema.${key}`;
             middlewares.push(validate(assertRouteSchema(schemas[key], label), label));
           }
-          routes[route.method](route.url, ...middlewares, obj[key]);
+          pending.push({ method: route.method, url: route.url, fullUrl: `${mountpoint}${route.url}`, handlers: [...middlewares, obj[key]] });
           if (docs) {
             autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, secured, docsMeta[key] ?? reducedDocs[key]);
             attachRouteMeta(docObj, route.method, `${mountpoint}${route.url}`, { schema: schemas[key], scopes });
@@ -227,18 +246,22 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
           if (shadow) {
             app?.log?.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow.url}${secured ? ' — its jwt auth will never run' : ''}`);
           }
-          // Only a wildcard in the last segment swallows everything below its
-          // base; `/x{/*path}/foo` matches paths ending in `/foo` and shadows
-          // nothing.
-          const terminalWildcard = /\{\/\*path\d*\}$/.exec(fullUrl);
-          if (terminalWildcard) {
-            app.wildcardRoutes.push({ method: route.method, url: fullUrl, prefix: fullUrl.slice(0, terminalWildcard.index) });
-          }
           if (app?.log?.level && app.log.level === LogLevels.all) {
             app.log.note(`       ${fullUrl}   ---   ${route.method} - Function: ${key}`, false, false);
           }
         }
       }
+    }
+  }
+  pending.sort((a, b) => compareRouteSpecificity(a.url, b.url));
+  for (const route of pending) {
+    routes[route.method](route.url, ...route.handlers);
+    // Only a wildcard in the last segment swallows everything below its base;
+    // `/x{/*path}/foo` matches paths ending in `/foo` and shadows nothing.
+    // Registered after the loop: within one call wildcards are sorted last and shadow nothing.
+    const terminalWildcard = /\{\/\*path\d*\}$/.exec(route.fullUrl);
+    if (terminalWildcard) {
+      app.wildcardRoutes.push({ method: route.method, url: route.fullUrl, prefix: route.fullUrl.slice(0, terminalWildcard.index) });
     }
   }
   app.use(routes.routes()).use(routes.allowedMethods());
