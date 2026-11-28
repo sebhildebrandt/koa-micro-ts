@@ -18,11 +18,12 @@ import koaBody from 'koa-body';
 import helmet from 'koa-helmet';
 import { join } from 'node:path';
 import { createHtml, healthDocObj, statsDocObj, mergeDeep } from './apiDoc';
-import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type RequestIdOptions, type ShutdownOptions, type StaticServeOptions } from './app.interface';
+import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type RequestIdOptions, type RouteSchema, type RouteSchemas, type ShutdownOptions, type StandardSchemaV1, type ValidationIssue, type StaticServeOptions } from './app.interface';
 import parseArgs from './args';
 import { autoRoute } from './autoRoute';
 import cors from './cors';
 import { requestId } from './requestId';
+import { validate } from './validate';
 import { createRequestStats } from './requestStats';
 import { HttpStatusCode } from './httpStatus';
 import jwt from './jwt';
@@ -185,6 +186,8 @@ class KoaMicro extends Application {
       .use(router.routes())
       .use(router.allowedMethods());
   };
+
+  validate = (schema: RouteSchema) => validate(schema);
 
   requestId = (options: RequestIdOptions = {}) => {
     this.use(requestId(options));
@@ -388,7 +391,7 @@ class KoaMicro extends Application {
 }
 const app = new KoaMicro();
 
-export type { Args, CorsOptions, HealthOptions, JwtOptions, RequestIdOptions, ShutdownOptions };
+export type { Args, CorsOptions, HealthOptions, JwtOptions, RequestIdOptions, RouteSchema, RouteSchemas, ShutdownOptions, StandardSchemaV1, ValidationIssue };
 export {
   ApiDocMetaValue, ApiDocsMeta,
   app, Application, HttpStatusCode,

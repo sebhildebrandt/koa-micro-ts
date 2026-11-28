@@ -13,6 +13,7 @@ import './shutdown.test.mjs';
 import './start.test.mjs';
 import './shutdownEdge.test.mjs';
 import './requestId.test.mjs';
+import './validate.test.mjs';
 
 console.log('\nall tests passed');
 process.exit(0);

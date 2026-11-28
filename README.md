@@ -37,6 +37,7 @@ Included middleware/libs:
 - static files serving - detailed docs [STATIC.md](docs/STATIC.md)
 - API history fallback functionality [APIFALLBACK.md](docs/APIFALLBACK.md)
 - validators - detailed docs [VALIDATORS.md](docs/VALIDATORS.md)
+- schema validation (zod, valibot, ... via Standard Schema) for body, query and params - detailed docs [VALIDATION.md](docs/VALIDATION.md)
 - health API endpoint - detailed docs [HEALTH.md](docs/HEALTH.md)
 - graceful shutdown - detailed docs [SHUTDOWN.md](docs/SHUTDOWN.md)
 - logger - detailed docs [LOGGER.md](docs/LOGGER.md)
@@ -345,6 +346,14 @@ Routes from autoRouter
 - `http://localhost:3000/api/v1/hello/`
 - `http://localhost:3000/api/v1/error/`
 - `http://localhost:3000/api/v1/resource/?param=value`
+
+Schema validation (zod, see [VALIDATION.md](docs/VALIDATION.md))
+
+- `http://localhost:3000/api/v1/users?limit=1`
+- `http://localhost:3000/api/v1/users?limit=0` (400, validation error)
+- `http://localhost:3000/api/v1/users/2`
+- `http://localhost:3000/api/v1/users/abc` (400, validation error)
+- `POST http://localhost:3000/api/v1/users` with JSON body `{ "name": "Grace", "email": "grace@example.com" }`
 
 ## Advanced usage
 

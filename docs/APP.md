@@ -24,6 +24,7 @@ Here you can see the simple __functions interface__:
 | jwt(options) | Enables JWT middleware<br>Detailed docs [JWT.md](JWT.md) | app.jwt(); |
 | gracefulShutdown(options) | Enables gracefulShutdown<br>Detailed docs [SHUTDOWN.md](SHUTDOWN.md) | app.gracefulShutdown(); |
 | logger(options) | Enables logger middleware<br>Detailed docs [LOGGER.md](LOGGER.md) | app.logger();<br>app.logger({<br>&nbsp;&nbsp;level: LogLevels.warn,<br>&nbsp;&nbsp;logFileName: './server.log'<br>});|
+| validate(schema) | Returns a middleware that validates body, query and params<br>Detailed docs [VALIDATION.md](VALIDATION.md) | router.post('/x', app.validate({ body }), handler); |
 | requestId(options) | Assigns a request id (header, ctx.state, log)<br>Detailed docs [REQUESTID.md](REQUESTID.md) | app.requestId(); |
 | catchErrors() | Catch uncatched errors middleware | app.catchErrors(); |
 | autoRoute(options) | Create routes for all controllers in<br>given path.<br>Detailed docs [AUTOROUTES.md](AUTOROUTES.md) | app.autoRoute(<br>&nbsp;&nbsp;'./controllers',<br>&nbsp;&nbsp;'/api/v1'<br>); |

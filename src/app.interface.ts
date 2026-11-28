@@ -95,3 +95,36 @@ export interface RequestIdOptions {
   header?: string;
   trustIncoming?: boolean;
 }
+
+// Standard Schema v1 (https://standardschema.dev), implemented by zod >= 3.24, valibot, arktype, ...
+export interface StandardSchemaIssue {
+  readonly message: string;
+  readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }>;
+}
+
+export type StandardSchemaResult =
+  | { readonly value: unknown; readonly issues?: undefined }
+  | { readonly issues: ReadonlyArray<StandardSchemaIssue> };
+
+export interface StandardSchemaV1 {
+  readonly '~standard': {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (value: unknown) => StandardSchemaResult | Promise<StandardSchemaResult>;
+  };
+}
+
+export interface RouteSchema {
+  body?: StandardSchemaV1;
+  query?: StandardSchemaV1;
+  params?: StandardSchemaV1;
+}
+
+export interface RouteSchemas {
+  [exportName: string]: RouteSchema | undefined;
+}
+
+export interface ValidationIssue {
+  path: string;
+  message: string;
+}

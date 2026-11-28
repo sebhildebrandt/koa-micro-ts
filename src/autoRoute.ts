@@ -27,6 +27,7 @@ import { pathToFileURL } from 'node:url';
 import { autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
 import jwt from './jwt';
 import { LogLevels } from './log';
+import { assertRouteSchema, validate } from './validate';
 
 
 const routerSuffixJs = '.route.js';
@@ -184,17 +185,28 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
         baseUrl = baseUrl.substring(0, baseUrl.length - 5);
       }
 
+      const schemas: Record<string, unknown> = obj._schema || obj.default?._schema || {};
+      for (const key of Object.keys(schemas)) {
+        if (!routeFromExport(baseUrl, key) || typeof obj[key] !== 'function') {
+          throw new Error(`autoRoute: ${relfile}: _schema.${key} has no matching route export`);
+        }
+      }
+
       const group = docsMeta.group || (mountpoint + baseUrl).replace(/\\/g, '/').replace(/\/+$/, '') || '/';
 
       // generate routes based on the exported function names
       for (const key in obj) {
         const route = routeFromExport(baseUrl, key);
         if (route) {
+          const middlewares = [];
           if (auth) {
-            routes[route.method](route.url, jwt.middleware(), obj[key]);
-          } else {
-            routes[route.method](route.url, obj[key]);
+            middlewares.push(jwt.middleware());
           }
+          if (schemas[key]) {
+            const label = `autoRoute: ${relfile}: _schema.${key}`;
+            middlewares.push(validate(assertRouteSchema(schemas[key], label), label));
+          }
+          routes[route.method](route.url, ...middlewares, obj[key]);
           if (app.apiDoc) {
             autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, auth, docsMeta[key] ?? reducedDocs[key]);
           }
