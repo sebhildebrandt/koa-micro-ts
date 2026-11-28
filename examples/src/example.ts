@@ -6,6 +6,9 @@ import { app, type Application, LogLevels } from "../../dist/index.js";
 process.env.APP_NAME = "example-service";
 process.env.VERSION = "1.0.0";
 
+// request id per request (before logger, so log lines carry it)
+app.requestId();
+
 // initialize logger
 app.logger({
 	level: LogLevels.all, // highest level, log all

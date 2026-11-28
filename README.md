@@ -40,6 +40,7 @@ Included middleware/libs:
 - health API endpoint - detailed docs [HEALTH.md](docs/HEALTH.md)
 - graceful shutdown - detailed docs [SHUTDOWN.md](docs/SHUTDOWN.md)
 - logger - detailed docs [LOGGER.md](docs/LOGGER.md)
+- request id - correlation id per request - detailed docs [REQUESTID.md](docs/REQUESTID.md)
 - parsing command line arguments - detailed docs [ARGS.md](docs/ARGS.md)
 - dev/production mode detection - see below in this README.md
 - catch errors - detailed docs [CATCHERRORS.md](docs/CATCHERRORS.md)

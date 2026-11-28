@@ -90,3 +90,8 @@ export interface JwtOptions {
 export type ShutdownOptions = GracefulShutdown.Options;
 
 export type Args = Record<string, string | number | boolean>;
+
+export interface RequestIdOptions {
+  header?: string;
+  trustIncoming?: boolean;
+}

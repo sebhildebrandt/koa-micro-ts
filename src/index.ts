@@ -18,10 +18,11 @@ import koaBody from 'koa-body';
 import helmet from 'koa-helmet';
 import { join } from 'node:path';
 import { createHtml, healthDocObj, statsDocObj, mergeDeep } from './apiDoc';
-import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type ShutdownOptions, type StaticServeOptions } from './app.interface';
+import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type RequestIdOptions, type ShutdownOptions, type StaticServeOptions } from './app.interface';
 import parseArgs from './args';
 import { autoRoute } from './autoRoute';
 import cors from './cors';
+import { requestId } from './requestId';
 import { createRequestStats } from './requestStats';
 import { HttpStatusCode } from './httpStatus';
 import jwt from './jwt';
@@ -185,6 +186,10 @@ class KoaMicro extends Application {
       .use(router.allowedMethods());
   };
 
+  requestId = (options: RequestIdOptions = {}) => {
+    this.use(requestId(options));
+  };
+
   cors = (options: CorsOptions = {}) => {
     this.use(cors(options));
   };
@@ -259,7 +264,8 @@ class KoaMicro extends Application {
       const message = err.message || 'Error';
       const description = err.description || '';
 
-      this.log.error(`Status: ${status}, Code: ${code}, Message: ${message}, Description: ${description}`);
+      const rid = ctx.state?.requestId ? `, Request-Id: ${ctx.state.requestId}` : '';
+      this.log.error(`Status: ${status}, Code: ${code}, Message: ${message}, Description: ${description}${rid}`);
       // never leak internal error details on 5xx in production (Koa `err.expose` convention)
       const expose = this.development || err.expose === true || status < 500;
       ctx.status = status;
@@ -302,16 +308,18 @@ class KoaMicro extends Application {
       // biome-ignore lint/suspicious/noControlCharactersInRegex: control chars are matched on purpose
       const url = String(ctx.originalUrl).replace(/[\u0000-\u001f\u007f]/g, '');
 
+      const rid = ctx.state?.requestId ? ` [${ctx.state.requestId}]` : '';
+
       try {
-        this.log.http(`  <-- ${ctx.method} ${url}`);
+        this.log.http(`  <-- ${ctx.method} ${url}${rid}`);
         await next();
         if (ctx.status < 400) {
-          this.log.http(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
+          this.log.http(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}${rid}`);
         } else {
-          this.log.error(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}`);
+          this.log.error(`  --> ${ctx.method} ${url} ${ctx.status || 500} ${time(start)} ${len(ctx)}${rid}`);
         }
       } catch (err: any) {
-        this.log.error(`  xxx ${ctx.method} ${url} ${err.status || 500} ${time(start)}`);
+        this.log.error(`  xxx ${ctx.method} ${url} ${err.status || 500} ${time(start)}${rid}`);
         throw err;
       }
     };
@@ -380,7 +388,7 @@ class KoaMicro extends Application {
 }
 const app = new KoaMicro();
 
-export type { Args, CorsOptions, HealthOptions, JwtOptions, ShutdownOptions };
+export type { Args, CorsOptions, HealthOptions, JwtOptions, RequestIdOptions, ShutdownOptions };
 export {
   ApiDocMetaValue, ApiDocsMeta,
   app, Application, HttpStatusCode,
