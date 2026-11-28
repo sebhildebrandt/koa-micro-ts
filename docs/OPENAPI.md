@@ -34,6 +34,7 @@ Like `app.apiDoc`, set `app.openApi` **before** `health()`, `stats()` and
 | `@apiParamsExample`, `@apiSuccessExample`, `@apiErrorExample` | examples, if they contain JSON; the HTTP status in the example sets the response code |
 | `_schema` (`params`, `query`, `body`) | parameters and request body as JSON Schema, plus a `400` response |
 | `autoRoute(..., true)` / auth routes | `bearerAuth` security and a `401` response |
+| `_scopes` | `security` with the required scopes (`any` as alternatives) and a `403` response |
 
 ### Schemas from `_schema`
 

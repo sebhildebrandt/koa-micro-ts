@@ -24,9 +24,10 @@ import Router from '@koa/router';
 import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { attachSchema, autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
+import { attachRouteMeta, autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
 import jwt from './jwt';
 import { LogLevels } from './log';
+import { normalizeScopes, scopesMiddleware } from './scopes';
 import { assertRouteSchema, validate } from './validate';
 
 
@@ -187,9 +188,12 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
       }
 
       const schemas: Record<string, unknown> = obj._schema || obj.default?._schema || {};
-      for (const key of Object.keys(schemas)) {
-        if (!routeFromExport(baseUrl, key) || typeof obj[key] !== 'function') {
-          throw new Error(`autoRoute: ${relfile}: _schema.${key} has no matching route export`);
+      const scopeDefs: Record<string, unknown> = obj._scopes || obj.default?._scopes || {};
+      for (const [name, defs] of [['_schema', schemas], ['_scopes', scopeDefs]] as const) {
+        for (const key of Object.keys(defs)) {
+          if (!routeFromExport(baseUrl, key) || typeof obj[key] !== 'function') {
+            throw new Error(`autoRoute: ${relfile}: ${name}.${key} has no matching route export`);
+          }
         }
       }
 
@@ -199,9 +203,15 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
       for (const key in obj) {
         const route = routeFromExport(baseUrl, key);
         if (route) {
+          const scopes = scopeDefs[key] ? normalizeScopes(scopeDefs[key], `autoRoute: ${relfile}: _scopes.${key}`) : undefined;
+          // scopes always require a verified token, even in a public autoRoute directory
+          const secured = auth || !!scopes;
           const middlewares = [];
-          if (auth) {
+          if (secured) {
             middlewares.push(jwt.middleware());
+          }
+          if (scopes) {
+            middlewares.push(scopesMiddleware(scopes));
           }
           if (schemas[key]) {
             const label = `autoRoute: ${relfile}: _schema.${key}`;
@@ -209,15 +219,13 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
           }
           routes[route.method](route.url, ...middlewares, obj[key]);
           if (docs) {
-            autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, auth, docsMeta[key] ?? reducedDocs[key]);
-            if (schemas[key]) {
-              attachSchema(docObj, route.method, `${mountpoint}${route.url}`, schemas[key]);
-            }
+            autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, secured, docsMeta[key] ?? reducedDocs[key]);
+            attachRouteMeta(docObj, route.method, `${mountpoint}${route.url}`, { schema: schemas[key], scopes });
           }
           const fullUrl = `${mountpoint}${route.url}`;
           const shadow = shadowedBy(route.method, fullUrl);
           if (shadow) {
-            app?.log?.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow.url}${auth ? ' — its jwt auth will never run' : ''}`);
+            app?.log?.warn(`autoRoute: ${route.method.toUpperCase()} ${fullUrl} is shadowed by the wildcard route ${shadow.url}${secured ? ' — its jwt auth will never run' : ''}`);
           }
           // Only a wildcard in the last segment swallows everything below its
           // base; `/x{/*path}/foo` matches paths ending in `/foo` and shadows

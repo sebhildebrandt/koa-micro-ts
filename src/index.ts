@@ -18,12 +18,13 @@ import koaBody from 'koa-body';
 import helmet from 'koa-helmet';
 import { join } from 'node:path';
 import { createHtml, healthDocObj, statsDocObj, mergeDeep } from './apiDoc';
-import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type OpenApiInfo, type RequestIdOptions, type RouteSchema, type RouteSchemas, type ShutdownOptions, type StandardSchemaV1, type ValidationIssue, type StaticServeOptions } from './app.interface';
+import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type OpenApiInfo, type RequestIdOptions, type RouteSchema, type RouteSchemas, type RouteScopes, type ScopeRequirement, type ShutdownOptions, type StandardSchemaV1, type ValidationIssue, type StaticServeOptions } from './app.interface';
 import parseArgs from './args';
 import { autoRoute } from './autoRoute';
 import cors from './cors';
 import { createOpenApi } from './openApi';
 import { requestId } from './requestId';
+import { requireScopes } from './scopes';
 import { validate } from './validate';
 import { createRequestStats } from './requestStats';
 import { HttpStatusCode } from './httpStatus';
@@ -198,6 +199,9 @@ class KoaMicro extends Application {
   };
 
   validate = (schema: RouteSchema) => validate(schema);
+
+  // use after jwt.middleware(): 401 without verified token, 403 if a required scope is missing
+  requireScopes = (requirement: ScopeRequirement) => requireScopes(requirement);
 
   requestId = (options: RequestIdOptions = {}) => {
     this.use(requestId(options));
@@ -415,7 +419,7 @@ class KoaMicro extends Application {
 }
 const app = new KoaMicro();
 
-export type { Args, CorsOptions, HealthOptions, JwtOptions, OpenApiInfo, RequestIdOptions, RouteSchema, RouteSchemas, ShutdownOptions, StandardSchemaV1, ValidationIssue };
+export type { Args, CorsOptions, HealthOptions, JwtOptions, OpenApiInfo, RequestIdOptions, RouteSchema, RouteSchemas, RouteScopes, ScopeRequirement, ShutdownOptions, StandardSchemaV1, ValidationIssue };
 export {
   ApiDocMetaValue, ApiDocsMeta,
   app, Application, HttpStatusCode,

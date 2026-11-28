@@ -268,13 +268,19 @@ const autoDocEntry = (docObj: any, group: string, method: string, path: string, 
   });
 };
 
-// Attaches the validation schema of a route to its doc entry (auto-generated or hand-written).
-const attachSchema = (docObj: any, method: string, path: string, schema: unknown): void => {
+// Attaches validation schema and scopes of a route to its doc entry (auto-generated or hand-written).
+const attachRouteMeta = (docObj: any, method: string, path: string, meta: { schema?: unknown; scopes?: unknown }): void => {
   const normalized = normalizePath(path);
   for (const key in docObj) {
     const entry = docObj[key].find((e: any) => (e.method || '').toLowerCase() === method.toLowerCase() && normalizePath(e.path || '') === normalized);
     if (entry) {
-      entry.schema = schema;
+      if (meta.schema) {
+        entry.schema = meta.schema;
+      }
+      if (meta.scopes) {
+        entry.scopes = meta.scopes;
+        entry.secure = true;
+      }
       return;
     }
   }
@@ -872,4 +878,4 @@ const createHtml = (apiDocObj: any) => {
   return html;
 };
 
-export { attachSchema, autoDocEntry, createHtml, healthDocObj, mergeDeep, parseFileApiDoc, parseReducedDocs, statsDocObj };
+export { attachRouteMeta, autoDocEntry, createHtml, healthDocObj, mergeDeep, parseFileApiDoc, parseReducedDocs, statsDocObj };

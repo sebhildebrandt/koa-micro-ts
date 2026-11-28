@@ -15,6 +15,7 @@ import './shutdownEdge.test.mjs';
 import './requestId.test.mjs';
 import './validate.test.mjs';
 import './openApi.test.mjs';
+import './scopes.test.mjs';
 
 console.log('\nall tests passed');
 process.exit(0);

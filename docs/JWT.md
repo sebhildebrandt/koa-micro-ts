@@ -52,9 +52,18 @@ const config: any = {
   algorithm: 'ES256',
   expires: 43200, // in seconds. Default: 12h
   privateKey: 'rs256.priv',
-  publicKey: 'rs256.pub'
+  publicKey: 'rs256.pub',
+  scopeClaim: 'scope' // token claim with the granted scopes, see SCOPES.md
 };
 ```
+
+Tokens are always verified with the configured `publicKey`. Since version 7 a
+`ctx.state.secret` set by another middleware is ignored.
+
+## Scopes per route
+
+To restrict routes to tokens with certain scopes (e.g. `users:write`), see
+[SCOPES.md](SCOPES.md).
 
 ## Certificate Creation
 

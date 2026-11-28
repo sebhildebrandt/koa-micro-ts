@@ -85,6 +85,8 @@ export interface JwtOptions {
   expires?: number;
   privateKey?: string;
   publicKey?: string;
+  // token claim holding the granted scopes (space separated string or array), dot paths allowed
+  scopeClaim?: string;
 }
 
 export type ShutdownOptions = GracefulShutdown.Options;
@@ -137,4 +139,11 @@ export interface OpenApiInfo {
   title?: string;
   version?: string;
   description?: string;
+}
+
+// string[] is short for { all: [...] }; with both keys, both conditions must hold
+export type ScopeRequirement = string[] | { all?: string[]; any?: string[] };
+
+export interface RouteScopes {
+  [exportName: string]: ScopeRequirement | undefined;
 }

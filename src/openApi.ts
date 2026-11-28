@@ -1,4 +1,5 @@
 import type { OpenApiInfo, RouteSchema, StandardSchemaV1 } from './app.interface';
+import type { NormalizedScopes } from './scopes';
 
 type JsonSchema = Record<string, unknown>;
 
@@ -178,7 +179,18 @@ const operation = (entry: any, group: string, pathParams: string[]) => {
   }
   if (entry.secure) {
     responses['401'] = { description: 'Not authorized' };
-    op.security = [{ bearerAuth: [] }];
+    // alternatives in the security array are OR-ed: one requirement per "any" scope, each with all "all" scopes
+    const scopes: NormalizedScopes | undefined = entry.scopes;
+    if (!scopes) {
+      op.security = [{ bearerAuth: [] }];
+    } else if (scopes.any.length) {
+      op.security = scopes.any.map((scope) => ({ bearerAuth: [...scopes.all, scope] }));
+    } else {
+      op.security = [{ bearerAuth: scopes.all }];
+    }
+    if (scopes) {
+      responses['403'] = { description: 'Missing required scope' };
+    }
   }
   if (entry.error) {
     const error = parseExample(entry.errorExample);

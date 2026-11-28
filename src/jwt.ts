@@ -35,7 +35,8 @@ const config: any = {
   algorithm: 'RS256',
   expires: 43200, // in seconds. Default: 12h
   privateKey: 'rs256.priv',
-  publicKey: 'rs256.pub'
+  publicKey: 'rs256.pub',
+  scopeClaim: 'scope'
 };
 
 const JWT: any = {
@@ -55,6 +56,7 @@ const init = (options: JwtOptions = {}) => {
   config.expires = options.expires || config.expires;
   config.privateKey = options.privateKey || config.privateKey;
   config.publicKey = options.publicKey || config.publicKey;
+  config.scopeClaim = options.scopeClaim || config.scopeClaim;
 
   // always (re)load keys so a second init() with new paths is not silently ignored
   publicKey = readFileSync(config.publicKey);
@@ -102,7 +104,7 @@ const middleware = () => {
       }
     }
 
-    secret = (ctx.state?.secret) ? ctx.state.secret : publicKey;
+    secret = publicKey;
     if (!secret) {
       ctx.throw(401, 'Invalid secret\n');
     }
@@ -156,7 +158,7 @@ const check = async (ctx: any) => {
     }
   }
 
-  secret = (ctx.state?.secret) ? ctx.state.secret : publicKey;
+  secret = publicKey;
   if (secret && token) {
     try {
       // only expose the verified payload — never unverified decode() results
@@ -169,6 +171,8 @@ const check = async (ctx: any) => {
   }
   return ctx.jwt;
 };
+
+const scopeClaim = (): string => config.scopeClaim;
 
 const verify = _jwt.verify;
 const decode = _jwt.decode;
@@ -202,6 +206,7 @@ export default {
   init,
   sign,
   check,
+  scopeClaim,
   verify,
   decode,
   catchErrors

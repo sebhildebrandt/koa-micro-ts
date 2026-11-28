@@ -34,6 +34,7 @@ Included middleware/libs:
   [AUTOROUTES.md](docs/AUTOROUTES.md)
 - CORS - detailed docs [CORS.md](docs/CORS.md)
 - JWT - detailed docs [JWT.md](docs/JWT.md)
+- scopes per route (`all` / `any`, 403 with RFC 6750 challenge) - detailed docs [SCOPES.md](docs/SCOPES.md)
 - static files serving - detailed docs [STATIC.md](docs/STATIC.md)
 - API history fallback functionality [APIFALLBACK.md](docs/APIFALLBACK.md)
 - validators - detailed docs [VALIDATORS.md](docs/VALIDATORS.md)
@@ -79,6 +80,9 @@ run unchanged — see the breaking changes and the upgrade path below.
   `app.args` values are `string | number | boolean`, so narrow them before use,
   e.g. `app.start(Number(app.args.port) || 3000)`
 - `app.stats()` keeps its counters per app instance instead of one global store
+- The JWT middleware always verifies with the configured public key: a
+  `ctx.state.secret` set by another middleware is no longer used. It allowed any
+  upstream middleware to swap the verification key
 
 ```ts
 const server = await app.start(3000);

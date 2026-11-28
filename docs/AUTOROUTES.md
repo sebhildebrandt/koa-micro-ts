@@ -386,6 +386,11 @@ result: a `detail` directory becomes the next param, interleaved with the
 literal directory names. The param naming is shared across both: the first
 `detail` (directory or export token) is `:id`, the next `:id2`, then `:id3`, …
 
+## Scopes
+
+Export a `_scopes` object to require scopes from the token per route (`403`
+otherwise); such routes always require a valid JWT — see [SCOPES.md](SCOPES.md).
+
 ## Schema validation
 
 Export a `_schema` object to validate body, query and params of single routes
