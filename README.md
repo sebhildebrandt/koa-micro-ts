@@ -47,6 +47,7 @@ Included middleware/libs:
 - catch errors - detailed docs [CATCHERRORS.md](docs/CATCHERRORS.md)
 - request stats - detailed docs [REQUESTSTATS.md](docs/REQUESTSTATS.md)
 - integrated API doc - auto-generated for all `autoRoute` endpoints - detailed docs [APIDOC.md](docs/APIDOC.md)
+- OpenAPI 3.1 export (Swagger UI, Postman, client generators), including `_schema` validation schemas - detailed docs [OPENAPI.md](docs/OPENAPI.md)
 
 Most of these modules can be enabled with just **one line of code**.
 Configuration is super simple and lets you create your micro service within
@@ -354,6 +355,11 @@ Schema validation (zod, see [VALIDATION.md](docs/VALIDATION.md))
 - `http://localhost:3000/api/v1/users/2`
 - `http://localhost:3000/api/v1/users/abc` (400, validation error)
 - `POST http://localhost:3000/api/v1/users` with JSON body `{ "name": "Grace", "email": "grace@example.com" }`
+
+API documentation
+
+- `http://localhost:3000/api/doc` (HTML)
+- `http://localhost:3000/api/openapi.json` (OpenAPI 3.1)
 
 ## Advanced usage
 

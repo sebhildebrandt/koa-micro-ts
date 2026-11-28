@@ -24,7 +24,7 @@ import Router from '@koa/router';
 import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
+import { attachSchema, autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
 import jwt from './jwt';
 import { LogLevels } from './log';
 import { assertRouteSchema, validate } from './validate';
@@ -147,6 +147,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
   });
   const files: any = [];
   let docObj: any = app.apiDocObj;
+  const docs = !!(app.apiDoc || app.openApi);
 
   if (app?.log?.level && app.log.level === LogLevels.all) {
     app.log.note(`\n   Auto-Install Routes: (${auth ? 'private/auth' : 'public'})\n   Path: ${routepath}\n`, false, false);
@@ -162,11 +163,11 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
 
       const fileName = join(root, relfile);
 
-      if (app.apiDoc) {
+      if (docs) {
         const doc = parseFileApiDoc(fileName, auth) || {};
         docObj = mergeDeep(docObj, doc);
       }
-      const reducedDocs: { [name: string]: string } = app.apiDoc ? parseReducedDocs(fileName) : {};
+      const reducedDocs: { [name: string]: string } = docs ? parseReducedDocs(fileName) : {};
 
       // file URL: Windows drive paths are no valid import specifiers
       const obj = await import(pathToFileURL(fileName).href);
@@ -207,8 +208,11 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
             middlewares.push(validate(assertRouteSchema(schemas[key], label), label));
           }
           routes[route.method](route.url, ...middlewares, obj[key]);
-          if (app.apiDoc) {
+          if (docs) {
             autoDocEntry(docObj, group, route.method, `${mountpoint}${route.url}`, auth, docsMeta[key] ?? reducedDocs[key]);
+            if (schemas[key]) {
+              attachSchema(docObj, route.method, `${mountpoint}${route.url}`, schemas[key]);
+            }
           }
           const fullUrl = `${mountpoint}${route.url}`;
           const shadow = shadowedBy(route.method, fullUrl);
@@ -233,7 +237,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
   if (app?.log?.level && app.log.level === LogLevels.all) {
     app.log.note('', false, false);
   }
-  if (app.apiDoc) {
+  if (docs) {
     app.apiDocObj = docObj;
   }
 };

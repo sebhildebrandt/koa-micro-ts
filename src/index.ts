@@ -18,10 +18,11 @@ import koaBody from 'koa-body';
 import helmet from 'koa-helmet';
 import { join } from 'node:path';
 import { createHtml, healthDocObj, statsDocObj, mergeDeep } from './apiDoc';
-import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type RequestIdOptions, type RouteSchema, type RouteSchemas, type ShutdownOptions, type StandardSchemaV1, type ValidationIssue, type StaticServeOptions } from './app.interface';
+import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type OpenApiInfo, type RequestIdOptions, type RouteSchema, type RouteSchemas, type ShutdownOptions, type StandardSchemaV1, type ValidationIssue, type StaticServeOptions } from './app.interface';
 import parseArgs from './args';
 import { autoRoute } from './autoRoute';
 import cors from './cors';
+import { createOpenApi } from './openApi';
 import { requestId } from './requestId';
 import { validate } from './validate';
 import { createRequestStats } from './requestStats';
@@ -97,6 +98,15 @@ class KoaMicro extends Application {
 
   apiDocObj: any = {};
 
+  // path of the OpenAPI 3.1 JSON document, e.g. '/api/openapi.json' (protected by apiDocAuth as well)
+  openApi = '';
+
+  openApiInfo: OpenApiInfo = {};
+
+  private docsEnabled() {
+    return !!(this.apiDoc || this.openApi);
+  }
+
   health = (options?: HealthOptions) => {
     const router = new Router();
 
@@ -146,7 +156,7 @@ class KoaMicro extends Application {
     this
       .use(router.routes())
       .use(router.allowedMethods());
-    if (this.apiDoc) {
+    if (this.docsEnabled()) {
       const healthDoc = healthDocObj(options.readyPath, options.livePath);
       // this.apiDocObj = { ...this.apiDocObj, ...healthDoc }
       this.apiDocObj = mergeDeep(this.apiDocObj, healthDoc);
@@ -170,7 +180,7 @@ class KoaMicro extends Application {
       router.get(statsPath, handler);
     }
     this.use(router.routes());
-    if (this.apiDoc) {
+    if (this.docsEnabled()) {
       const statsDoc = statsDocObj(statsPath);
       this.apiDocObj = mergeDeep(this.apiDocObj, statsDoc);
     }
@@ -219,6 +229,20 @@ class KoaMicro extends Application {
       this
         .use(router.routes())
         .use(router.allowedMethods());
+    }
+
+    if (this.openApi) {
+      const router = new Router();
+      const spec = createOpenApi(this.apiDocObj, this.openApiInfo);
+      const handler = async (ctx: any) => {
+        ctx.body = spec;
+      };
+      if (this.apiDocAuth) {
+        router.get(this.openApi, jwt.middleware(), handler);
+      } else {
+        router.get(this.openApi, handler);
+      }
+      this.use(router.routes());
     }
 
     const server = this.listen(port, host);
@@ -391,7 +415,7 @@ class KoaMicro extends Application {
 }
 const app = new KoaMicro();
 
-export type { Args, CorsOptions, HealthOptions, JwtOptions, RequestIdOptions, RouteSchema, RouteSchemas, ShutdownOptions, StandardSchemaV1, ValidationIssue };
+export type { Args, CorsOptions, HealthOptions, JwtOptions, OpenApiInfo, RequestIdOptions, RouteSchema, RouteSchemas, ShutdownOptions, StandardSchemaV1, ValidationIssue };
 export {
   ApiDocMetaValue, ApiDocsMeta,
   app, Application, HttpStatusCode,

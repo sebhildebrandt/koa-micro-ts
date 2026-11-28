@@ -111,6 +111,10 @@ export interface StandardSchemaV1 {
     readonly version: 1;
     readonly vendor: string;
     readonly validate: (value: unknown) => StandardSchemaResult | Promise<StandardSchemaResult>;
+    // Standard JSON Schema (optional, e.g. zod >= 4.2): used for the OpenAPI export
+    readonly jsonSchema?: {
+      readonly input: (options: { readonly target: string }) => Record<string, unknown>;
+    };
   };
 }
 
@@ -127,4 +131,10 @@ export interface RouteSchemas {
 export interface ValidationIssue {
   path: string;
   message: string;
+}
+
+export interface OpenApiInfo {
+  title?: string;
+  version?: string;
+  description?: string;
 }

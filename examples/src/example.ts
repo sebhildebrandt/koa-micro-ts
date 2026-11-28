@@ -49,6 +49,10 @@ function readyPromise(): Promise<boolean> {
 // turn on API DOC creation
 app.apiDoc = "/api/doc";
 
+// OpenAPI 3.1 JSON (e.g. for Swagger UI, Postman or client generators)
+app.openApi = "/api/openapi.json";
+app.openApiInfo = { title: "koa-micro-ts example", version: "1.0.0" };
+
 // enable helpth endpoint (defaults to /health)
 app.health({
 	livePath: "/liveness",
