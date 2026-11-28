@@ -10,6 +10,7 @@ import './static.test.mjs';
 import './integration.test.mjs';
 import './instance.test.mjs';
 import './shutdown.test.mjs';
+import './start.test.mjs';
 
 console.log('\nall tests passed');
 process.exit(0);

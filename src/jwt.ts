@@ -26,6 +26,7 @@
 
 import { readFileSync } from 'node:fs';
 import _jwt from 'jsonwebtoken';
+import type { JwtOptions } from './app.interface';
 
 let publicKey: any;
 let privateKey: any;
@@ -49,7 +50,7 @@ const JWT: any = {
   }
 };
 
-const init = (options: any) => {
+const init = (options: JwtOptions = {}) => {
   config.algorithm = options.algorithm || config.algorithm;
   config.expires = options.expires || config.expires;
   config.privateKey = options.privateKey || config.privateKey;

@@ -1,6 +1,8 @@
 // Basic checks for the request-stats middleware (src/requestStats.ts).
 import assert from 'node:assert/strict';
-import { requestStats, requestStatsMiddleware } from '../dist/requestStats.js';
+import { createRequestStats } from '../dist/requestStats.js';
+
+const { requestStats, requestStatsMiddleware } = createRequestStats();
 
 const run = (status, path) => requestStatsMiddleware({ status, path }, async () => {});
 
@@ -23,5 +25,9 @@ for (let i = 0; i < 105; i++) {
   await run(200, '/x' + (i % 3));
 }
 assert.equal(requestStats.responseTimes.length, 100, 'responseTimes capped at 100');
+
+// each factory call keeps its own counters (one store per app instance)
+const other = createRequestStats();
+assert.equal(other.requestStats.totalRequests, 0, 'separate stores do not share counters');
 
 console.log('requestStats: passed');

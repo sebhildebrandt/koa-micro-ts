@@ -11,17 +11,18 @@
 
 import Router from '@koa/router';
 import { createReadStream } from 'node:fs';
+import type { Server } from 'node:http';
 import gracefulShutdown from 'http-graceful-shutdown';
 import Application from 'koa';
 import koaBody from 'koa-body';
 import helmet from 'koa-helmet';
 import { join } from 'node:path';
 import { createHtml, healthDocObj, statsDocObj, mergeDeep } from './apiDoc';
-import { ApiDocMetaValue, ApiDocsMeta, type BodyParserOptions, type FallbackOptions, KoaErrors, type StaticServeOptions } from './app.interface';
+import { ApiDocMetaValue, ApiDocsMeta, type Args, type BodyParserOptions, type CorsOptions, type FallbackOptions, type HealthOptions, type JwtOptions, KoaErrors, type ShutdownOptions, type StaticServeOptions } from './app.interface';
 import parseArgs from './args';
 import { autoRoute } from './autoRoute';
 import cors from './cors';
-import { requestStatsMiddleware, requestStats } from './requestStats';
+import { createRequestStats } from './requestStats';
 import { HttpStatusCode } from './httpStatus';
 import jwt from './jwt';
 import { type iLogOptions, Logger, LogLevels } from './log';
@@ -29,10 +30,9 @@ import { serve } from './static';
 import validators from './validators';
 
 
-interface HealthOptions { livePath?: string, readyPath?: string, isReady?: any, name?: string, version?: string; };
 class KoaMicro extends Application {
 
-  private server: any;
+  private server?: Server;
   private staticPath: string;
 
   constructor() {
@@ -47,20 +47,21 @@ class KoaMicro extends Application {
     this.use(helmet());
   };
 
-  private shutdownOptions?: any;
+  private shutdownOptions?: ShutdownOptions;
   private shuttingDown = false;
 
   // http-graceful-shutdown needs the http.Server, so wiring is deferred until start()
-  gracefulShutdown = (options: any = {}) => {
+  gracefulShutdown = (options: ShutdownOptions = {}) => {
     this.shutdownOptions = options;
     if (this.server) { this.wireShutdown(); }
   };
 
   private wireShutdown() {
     const options = this.shutdownOptions;
+    if (!this.server || !options) { return; }
     gracefulShutdown(this.server, {
       ...options,
-      preShutdown: async (signal: string) => {
+      preShutdown: async (signal?: string) => {
         // let load balancers drain via /ready before connections are closed
         this.shuttingDown = true;
         this.ready = false;
@@ -140,6 +141,7 @@ class KoaMicro extends Application {
   };
 
   stats = (statsPath = '/stats', auth = false) => {
+    const { requestStats, requestStatsMiddleware } = createRequestStats();
     this.use(requestStatsMiddleware);
     const router = new Router();
     const handler = (ctx: any) => {
@@ -172,16 +174,16 @@ class KoaMicro extends Application {
       .use(router.allowedMethods());
   };
 
-  cors = (options: any = {}) => {
+  cors = (options: CorsOptions = {}) => {
     this.use(cors(options));
   };
 
-  jwt = (options: any = {}) => {
+  jwt = (options: JwtOptions = {}) => {
     jwt.init(options);
     return jwt;
   };
 
-  start = (port: number) => {
+  start = (port = 3000, host?: string): Promise<Server> => {
     // if APIDox is enabled, add route
     if (this.apiDoc) {
       const router = new Router();
@@ -199,9 +201,17 @@ class KoaMicro extends Application {
         .use(router.allowedMethods());
     }
 
-    // start server
-    this.server = this.listen(port || 3000);
-    if (this.shutdownOptions) { this.wireShutdown(); }
+    const server = this.listen(port, host);
+    this.server = server;
+    this.wireShutdown();
+    return new Promise((resolve, reject) => {
+      const onError = (err: Error) => reject(err);
+      server.once('error', onError);
+      server.once('listening', () => {
+        server.off('error', onError);
+        resolve(server);
+      });
+    });
   };
 
   log = new Logger({
@@ -222,7 +232,7 @@ class KoaMicro extends Application {
     return this.log;
   }
 
-  args: any = {};
+  args: Args = {};
 
   development: boolean;
 
@@ -338,7 +348,7 @@ class KoaMicro extends Application {
   catchErrors() {
     this.use(this.catchErrorsFn);
   }
-  parseArgs(alias?: any) {
+  parseArgs(alias?: Record<string, string>) {
     this.args = parseArgs(alias);
     if (this.args.development || this.args.dev) {
       this.development = true;
@@ -349,12 +359,16 @@ class KoaMicro extends Application {
     this.use(koaBody(bodyParserOptions));
 
   }
-  close(callback?: (err?: Error) => void) {
-    this.server?.close(callback);
+  close(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!this.server) { resolve(); return; }
+      this.server.close((err) => { if (err) { reject(err); } else { resolve(); } });
+    });
   }
 }
 const app = new KoaMicro();
 
+export type { Args, CorsOptions, HealthOptions, JwtOptions, ShutdownOptions };
 export {
   ApiDocMetaValue, ApiDocsMeta,
   app, Application, HttpStatusCode,

@@ -113,7 +113,7 @@ const main = async () => {
 		},
 	});
 
-	app.start(3000);
+	await app.start(3000);
 	app.log.info("Server started");
 	app.log.note("---------------------------------");
 	app.log.note("Port: 3000");

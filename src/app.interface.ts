@@ -5,6 +5,8 @@ import type {
 import type {
   Stats,
 } from "node:fs";
+import type GracefulShutdown from 'http-graceful-shutdown';
+import type { Algorithm } from 'jsonwebtoken';
 
 export interface KoaErrors {
   message: string;
@@ -60,3 +62,31 @@ export interface StaticServeOptions {
   setHeaders?: SetHeaders | undefined;
   extensions?: string[] | false | undefined;
 }
+
+export interface HealthOptions {
+  livePath?: string;
+  readyPath?: string;
+  isReady?: () => boolean | Promise<boolean>;
+  name?: string;
+  version?: string;
+}
+
+export interface CorsOptions {
+  origin?: string | string[] | ((ctx: ParameterizedContext) => string | undefined);
+  allowMethods?: string[];
+  allowHeaders?: string[];
+  exposeHeaders?: string[];
+  credentials?: boolean;
+  maxAge?: string | number;
+}
+
+export interface JwtOptions {
+  algorithm?: Algorithm;
+  expires?: number;
+  privateKey?: string;
+  publicKey?: string;
+}
+
+export type ShutdownOptions = GracefulShutdown.Options;
+
+export type Args = Record<string, string | number | boolean>;

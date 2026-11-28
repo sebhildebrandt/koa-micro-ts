@@ -19,7 +19,9 @@
 // License:       MIT
 // ==================================================================================
 
-export default (alias?: any) => {
+import type { Args } from './app.interface';
+
+export default (alias?: Record<string, string>): Args => {
   alias = alias || {};
   function isNumeric(n: any) {
     return !isNaN(parseFloat(n)) && isFinite(n);
@@ -27,7 +29,7 @@ export default (alias?: any) => {
 
   const args = process.argv.slice(2);
 
-  const result: any = {};
+  const result: Args = {};
   let current = 0;
   args.forEach((val, index) => {
     if (index === current) {

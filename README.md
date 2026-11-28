@@ -60,6 +60,27 @@ payloads, the generated API doc page is HTML-escaped and request stats can no
 longer grow memory unbounded. It also moves to koa 3 and Node 18+. Most apps
 run unchanged — see the breaking changes and the upgrade path below.
 
+## Version 7 - Breaking Changes
+
+- Node.js 20 or later is required (`engines`: `>=20.0.0`)
+- `app.start(port, host?)` now returns a `Promise<http.Server>` that resolves
+  once the server is listening and **rejects** on listen errors (e.g.
+  `EADDRINUSE`). Calls without `await` keep working; an unhandled rejection
+  terminates the process just like the former unhandled `error` event did.
+  `start(0)` now binds a free port instead of falling back to `3000`
+- `app.close()` returns a `Promise<void>` that resolves once the server stopped
+- Options are typed instead of `any`: `app.cors(CorsOptions)`,
+  `app.jwt(JwtOptions)`, `app.health(HealthOptions)`,
+  `app.gracefulShutdown(ShutdownOptions)`, `app.args: Args`. All types are
+  exported. Code that passed invalid option values may no longer compile
+- `app.stats()` keeps its counters per app instance instead of one global store
+
+```ts
+const server = await app.start(3000);
+// ...
+await app.close();
+```
+
 ## Version 6 - Breaking Changes
 
 - Dependencies: `@koa/router` 15 (path-to-regexp 8)

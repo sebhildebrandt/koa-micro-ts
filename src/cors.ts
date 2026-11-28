@@ -27,7 +27,9 @@
 // License:       MIT
 // ==================================================================================
 
-export default (options: any = {}) => {
+import type { CorsOptions } from './app.interface';
+
+export default (options: CorsOptions = {}) => {
   const defaultOptions: any = {
     allowMethods: ['GET', 'PUT', 'POST', 'DELETE', 'HEAD'],
     credentials: false,
@@ -37,7 +39,7 @@ export default (options: any = {}) => {
   // set defaultOptions to options
   for (const key in defaultOptions) {
     if (!Object.hasOwn(options, key)) {
-      options[key] = defaultOptions[key];
+      (options as any)[key] = defaultOptions[key];
     }
   }
 
@@ -73,7 +75,7 @@ export default (options: any = {}) => {
     }
 
     // Access-Control-Allow-Methods
-    ctx.set('Access-Control-Allow-Methods', options.allowMethods.join(','));
+    ctx.set('Access-Control-Allow-Methods', (options.allowMethods ?? []).join(','));
     // Access-Control-Allow-Origin
     ctx.set('Access-Control-Allow-Origin', origin);
 
