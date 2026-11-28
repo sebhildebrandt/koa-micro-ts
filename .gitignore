@@ -96,3 +96,6 @@ NOTES.md
 **/GEMINI.md
 **/COPILOT.md
 **/AI.md
+
+# build output (published via npm, built on prepare)
+dist/

@@ -66,6 +66,7 @@ const validator = {
     const m = str.match(/\S{2,30}$/);
     return m && m.index === 0;
   },
+  /** @deprecated too restrictive for real passwords (no special chars, max 30) - use a length check instead */
   isPassword(str: string) {
     return str.match(/^[a-zA-Z0-9_-]{3,30}$/);
   },
