@@ -76,6 +76,8 @@ app.health({
 })
 ```
 
+If `app.gracefulShutdown()` is enabled, the readiness endpoint always returns `503` once a shutdown has started (see [SHUTDOWN.md](SHUTDOWN.md)).
+
 ### APP_NAME and APP_VERSION
 
 If you do not set `APP_NAME` and `APP_VERSION` (which are displayed in the helth endpoint results) through ENV variables, they can be passed to the options:

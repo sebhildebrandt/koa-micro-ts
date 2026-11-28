@@ -8,8 +8,6 @@
 //    Koa TypeScript Microservice Framework - batteries included
 //
 // --------------------------------------------------------------------
-// index.js - version 3.x
-// --------------------------------------------------------------------
 
 import Router from '@koa/router';
 import { createReadStream } from 'node:fs';
@@ -49,9 +47,27 @@ class KoaMicro extends Application {
     this.use(helmet());
   };
 
-  gracefulShutdown = (options = {}) => {
-    gracefulShutdown(this, options);
+  private shutdownOptions?: any;
+  private shuttingDown = false;
+
+  // http-graceful-shutdown needs the http.Server, so wiring is deferred until start()
+  gracefulShutdown = (options: any = {}) => {
+    this.shutdownOptions = options;
+    if (this.server) { this.wireShutdown(); }
   };
+
+  private wireShutdown() {
+    const options = this.shutdownOptions;
+    gracefulShutdown(this.server, {
+      ...options,
+      preShutdown: async (signal: string) => {
+        // let load balancers drain via /ready before connections are closed
+        this.shuttingDown = true;
+        this.ready = false;
+        if (options.preShutdown) { await options.preShutdown(signal); }
+      }
+    });
+  }
 
   static = (filePath: string, opts?: StaticServeOptions) => {
     this.staticPath = filePath;
@@ -92,7 +108,9 @@ class KoaMicro extends Application {
       status.check = 'readyness';
       status.status = 'not ready';
       ctx.status = 503; // service unavailable
-      if (options?.isReady) {
+      if (this.shuttingDown) {
+        // stays 503
+      } else if (options?.isReady) {
         let res = false;
         try {
           res = await options.isReady();
@@ -183,6 +201,7 @@ class KoaMicro extends Application {
 
     // start server
     this.server = this.listen(port || 3000);
+    if (this.shutdownOptions) { this.wireShutdown(); }
   };
 
   log = new Logger({
@@ -330,8 +349,8 @@ class KoaMicro extends Application {
     this.use(koaBody(bodyParserOptions));
 
   }
-  close() {
-    this.server.close();
+  close(callback?: (err?: Error) => void) {
+    this.server?.close(callback);
   }
 }
 const app = new KoaMicro();

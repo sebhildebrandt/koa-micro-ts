@@ -22,7 +22,8 @@
 
 import Router from '@koa/router';
 import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
 import jwt from './jwt';
 import { LogLevels } from './log';
@@ -130,6 +131,8 @@ const readdirSyncRecursive = (filePath: string, allFiles: string[]) => {
 export const autoRoute = async (app: any, routepath: string, mountpoint: string, auth?: boolean): Promise<void> => {
   mountpoint = mountpoint ?? '';
   auth = auth ?? false;
+  // dynamic import() resolves relative to this module, not the cwd
+  routepath = resolve(routepath);
 
   // Wildcards registered earlier swallow everything below their base, including
   // routes added by a later autoRoute() call — a public wildcard would silently
@@ -164,8 +167,8 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
       }
       const reducedDocs: { [name: string]: string } = app.apiDoc ? parseReducedDocs(fileName) : {};
 
-      // const obj = require(fileName);
-      const obj = await import(fileName);
+      // file URL: Windows drive paths are no valid import specifiers
+      const obj = await import(pathToFileURL(fileName).href);
       const docsMeta: any = obj._docs || obj.default?._docs || {};
 
       // base URL derived from the file path: strip the .route suffix and a

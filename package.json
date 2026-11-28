@@ -45,10 +45,10 @@
     "backend"
   ],
   "dependencies": {
-    "@koa/router": "^15.7.0",
-    "http-graceful-shutdown": "^4.0.0",
+    "@koa/router": "^15.7.1",
+    "http-graceful-shutdown": "^4.0.1",
     "jsonwebtoken": "^9.0.3",
-    "koa": "^3.2.1",
+    "koa": "^3.3.0",
     "koa-body": "^8.0.1",
     "koa-helmet": "^9.0.0",
     "koa-send": "^5.0.1"
