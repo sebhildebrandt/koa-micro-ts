@@ -194,7 +194,8 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
       const docsMeta: any = obj._docs || obj.default?._docs || {};
 
       // base URL derived from the file path: strip the .route suffix and a
-      // trailing `index` segment (per file, not per export).
+      // trailing `index` segment (per file, not per export). Without a trailing
+      // slash the router matches /users and /users/ alike.
       let baseUrl = relfile;
       if (baseUrl.endsWith(routerSuffixJs)) {
         baseUrl = baseUrl.substring(0, baseUrl.length - routerSuffixJs.length);
@@ -202,9 +203,7 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
       if (baseUrl.endsWith(routerSuffixTs)) {
         baseUrl = baseUrl.substring(0, baseUrl.length - routerSuffixTs.length);
       }
-      if ('index' === baseUrl.substr(baseUrl.length - 5)) {
-        baseUrl = baseUrl.substring(0, baseUrl.length - 5);
-      }
+      baseUrl = baseUrl.replace(/(^|\/)index$/, '$1').replace(/\/+$/, '') || '/';
 
       const schemas: Record<string, unknown> = obj._schema || obj.default?._schema || {};
       const scopeDefs: Record<string, unknown> = obj._scopes || obj.default?._scopes || {};

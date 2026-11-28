@@ -18,6 +18,8 @@ try {
   writeFileSync(join(dir, 'users/index.route.js'), `exports.detail = ${reply('detail')}; exports.get = ${reply('get')}; exports.list = ${reply('list')};`);
   writeFileSync(join(dir, 'users/me.route.js'), `exports.index = ${reply('me')};`);
   writeFileSync(join(dir, 'files.route.js'), `exports.star = ${reply('star')}; exports.get = ${reply('files-get')};`);
+  writeFileSync(join(dir, 'index.route.js'), `exports.list = ${reply('root')};`);
+  writeFileSync(join(dir, 'reindex.route.js'), `exports.list = ${reply('reindex')};`);
 
   const app = new KoaMicro();
   await app.autoRoute(dir, '/api');
@@ -34,7 +36,11 @@ try {
     assert.equal(await get('/api/users/get'), 'get', '/users/get is not swallowed by /users/:id');
     assert.equal(await get('/api/users/me'), 'me', 'me.route wins over index detail');
     assert.equal(await get('/api/users/42'), 'detail', 'param route still works');
-    assert.equal(await get('/api/users/'), 'list', 'base route of index.route');
+    assert.equal(await get('/api/users'), 'list', 'index.route base without trailing slash');
+    assert.equal(await get('/api/users/'), 'list', 'index.route base with trailing slash');
+    assert.equal(await get('/api'), 'root', 'root index.route at the mountpoint');
+    assert.equal(await get('/api/'), 'root', 'root index.route with trailing slash');
+    assert.equal(await get('/api/reindex'), 'reindex', 'only a whole index segment is stripped');
     assert.equal(await get('/api/files/get'), 'files-get', 'literal before wildcard');
     assert.equal(await get('/api/files/a/b'), 'star', 'wildcard for the rest');
   } finally {

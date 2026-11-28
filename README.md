@@ -87,6 +87,10 @@ run unchanged — see the breaking changes and the upgrade path below.
   segments before params before wildcards) instead of file and alphabetical
   export order. `/users/me` or `/users/get` are no longer swallowed by
   `/users/:id`; if you relied on the old order, a different handler may answer
+- Routes of `index.route` files no longer end with a slash: `users/index.route.ts`
+  now answers `/users` as well as `/users/` (before only `/users/`). Only a whole
+  `index` segment is stripped, so `reindex.route.ts` maps to `/reindex`
+  (before `/re`)
 
 ```ts
 const server = await app.start(3000);

@@ -51,6 +51,8 @@ First, make sure, that you place your routes inside a dedicated directory e.g.
 
 For each resource you may have a separate subdirectory (e.g. users, customers,
 orders, ...). Inside this directory just create a `index.route.ts` file.
+`users/index.route.ts` and `users.route.ts` both map to `/users`, which answers
+with and without a trailing slash (`/users` and `/users/`).
 
 In all examples, we are returning a JSON object, describing the method and is
 available query or body params:
