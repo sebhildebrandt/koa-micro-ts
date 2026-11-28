@@ -66,10 +66,10 @@
     "@biomejs/biome": "2.5.13",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/koa": "^3.0.3",
-    "@types/koa__router": "^15.0.0",
     "@types/koa-send": "^4.1.6",
     "@types/node": "^26.1.1",
     "swagger-ui-dist": "^5.36.0",
+    "typescript": "^6.0.3",
     "zod": "^4.6.7"
   },
   "engines": {
