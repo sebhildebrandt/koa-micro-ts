@@ -64,7 +64,15 @@ const init = (options: JwtOptions = {}) => {
 
   // always (re)load keys so a second init() with new paths is not silently ignored
   publicKey = readFileSync(config.publicKey);
-  privateKey = readFileSync(config.privateKey);
+  try {
+    privateKey = readFileSync(config.privateKey);
+  } catch (err) {
+    // verify-only services have no private key; an explicitly configured one must exist
+    if (options.privateKey) {
+      throw err;
+    }
+    privateKey = undefined;
+  }
 };
 
 // read per request, so init() order relative to middleware() does not matter
@@ -140,6 +148,9 @@ const middleware = () => {
 };
 
 const sign = (claims: any, expiresIn?: any) => {
+  if (!privateKey) {
+    throw new Error('jwt.sign: no privateKey configured');
+  }
   expiresIn = expiresIn || config.expires || 3600;
   // jsonwebtoken rejects issuer/audience options when the payload already has iss/aud
   const isObject = typeof claims === 'object' && claims !== null;

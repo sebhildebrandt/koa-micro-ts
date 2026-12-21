@@ -23,6 +23,7 @@ const tests = [
   './openApi.test.mjs',
   './scopes.test.mjs',
   './swaggerUi.test.mjs',
+  './jwtVerifyOnly.test.mjs',
   // sets issuer/audience on the jwt singleton, keep it last
   './jwtClaims.test.mjs',
 ];
