@@ -14,6 +14,16 @@ no(validators.isEmail('not-an-email'), 'email no @');
 ok(validators.isUrl('https://example.com/path?q=1'), 'url valid');
 ok(validators.isUrl('localhost'), 'url localhost');
 no(validators.isUrl('not a url'), 'url with space');
+ok(validators.isUrl('http://foo-bar.example.co.uk:8080/x'), 'url with hyphen, subdomains, port');
+no(validators.isUrl('http://a--b.com'), 'url double hyphen');
+{
+  // ReDoS guard: the hostname pattern must not backtrack exponentially
+  const start = Date.now();
+  validators.isUrl(`http://${'a'.repeat(2000)}!`);
+  validators.isUrl(`http://${'a.'.repeat(1000)}!`);
+  validators.isUrl(`http://${':'.repeat(2000)}`);
+  assert.ok(Date.now() - start < 500, 'isUrl runs in linear time');
+}
 assert.equal(validators.isIP('192.168.0.1'), 4, 'ipv4');
 assert.equal(validators.isIP('::1'), 6, 'ipv6');
 assert.equal(validators.isIP('nope'), 0, 'ip invalid');
