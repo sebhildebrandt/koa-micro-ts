@@ -1,6 +1,6 @@
 // Log rotation with gzip: fast rotations must not lose lines or crash.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -24,6 +24,15 @@ try {
   }
   const lines = new Set(text.split('\n').filter(Boolean));
   assert.equal(lines.size, total, 'no log line lost during rotation');
+
+  // external rotation (logrotate "create" mode): the logger must reopen the moved file
+  const ext = new Logger({ level: LogLevels.all, logTimestamp: false, logType: false, logFileName: 'ext', logPath: dir });
+  ext.info('before');
+  renameSync(join(dir, 'ext.log'), join(dir, 'ext.log.1'));
+  ext.logFdChecked = 0; // skip the once-per-second check interval
+  ext.info('after');
+  assert.equal(readFileSync(join(dir, 'ext.log'), 'utf8'), 'after\n', 'new file after external move');
+  assert.equal(readFileSync(join(dir, 'ext.log.1'), 'utf8'), 'before\n', 'moved file keeps old lines');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

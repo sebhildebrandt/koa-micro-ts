@@ -33,14 +33,17 @@
  */
 
 import {
-  appendFileSync,
+  closeSync,
   existsSync,
+  fstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
+  writeSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import readline from 'node:readline';
@@ -156,6 +159,9 @@ class Logger {
   private logSize = 0;
   private logFileName = '';
   private logFileNameFull = '';
+  private logFd?: number;
+  private logFdIno = 0;
+  private logFdChecked = 0;
   private logPath = '';
   private logFileMaxSize = 0;
   private logFileMaxHistory = 12;
@@ -184,18 +190,42 @@ class Logger {
         mkdirSync(this.logPath, { recursive: true });
       }
       this.logFileNameFull = join(this.logPath, `${this.logFileName}.log`);
+      this.openLogFile();
+      this.logSize = fstatSync(this.logFd as number).size;
+    }
+  }
+
+  // one open file descriptor instead of open/write/close per line
+  private openLogFile() {
+    if (this.logFd !== undefined) {
+      closeSync(this.logFd);
+    }
+    this.logFd = openSync(this.logFileNameFull, 'a');
+    this.logFdIno = fstatSync(this.logFd).ino;
+    this.logFdChecked = Date.now();
+  }
+
+  private append(msg: string) {
+    // reopen at most once per second if the file was moved or deleted externally (e.g. logrotate)
+    if (Date.now() - this.logFdChecked > 1000) {
+      this.logFdChecked = Date.now();
+      let ino = -1;
       try {
-        const stats = statSync(this.logFileNameFull);
-        this.logSize = stats.size;
-      } catch {
+        ino = statSync(this.logFileNameFull).ino;
+      } catch { }
+      if (ino !== this.logFdIno) {
+        this.openLogFile();
         this.logSize = 0;
       }
     }
+    writeSync(this.logFd as number, msg);
   }
 
   checkLogRotate() {
     // check size
     if (this.logFileMaxSize && this.logSize >= this.logFileMaxSize) {
+      closeSync(this.logFd as number);
+      this.logFd = undefined;
       this.rotateFilesSync();
       if (this.logFileZipHistory) {
         // zip file
@@ -207,6 +237,7 @@ class Logger {
         const newFileName = join(this.logPath, `${this.logFileName}.1.log`);
         renameSync(this.logFileNameFull, newFileName);
       }
+      this.openLogFile();
       this.logSize = 0;
     }
   }
@@ -232,7 +263,7 @@ class Logger {
     const logMsg = this.formatMessage(type, forceTimestamp ?? this.logTimestamp, forceLogtype ?? this.logType, msg);
     if (this.logToFile) {
       this.logSize += logMsg.length + 2;
-      appendFileSync(this.logFileNameFull, logMsg);
+      this.append(logMsg);
       this.checkLogRotate();
     } else {
       console.log(logMsg);
