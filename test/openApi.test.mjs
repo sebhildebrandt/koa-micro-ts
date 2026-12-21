@@ -95,6 +95,17 @@ exports._docs = { detail: 'Get item' };
   assert.equal(served.paths['/api/items/{id}'].get.summary, 'Get item', '_docs description used');
   assert.ok(served.paths['/live'] && served.paths['/ready'], 'health endpoints included');
 
+  const htmlApp = new KoaMicro();
+  htmlApp.apiDoc = '/docs';
+  await htmlApp.autoRoute(dir, '/api');
+  const hport = (await htmlApp.start(0, '127.0.0.1')).address().port;
+  const first = await get(hport, '/docs');
+  const second = await get(hport, '/docs');
+  await htmlApp.close();
+  assert.equal(first.status, 200, 'apiDoc html served');
+  assert.ok(first.data.includes('/api/items/:id'), 'apiDoc html lists route');
+  assert.equal(first.data, second.data, 'apiDoc html stable across requests');
+
   const secured = new KoaMicro();
   secured.openApi = '/openapi.json';
   secured.apiDocAuth = true;

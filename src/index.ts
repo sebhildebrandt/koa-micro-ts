@@ -225,9 +225,10 @@ class KoaMicro extends Application {
     // if APIDox is enabled, add route
     if (this.apiDoc) {
       const router = new Router();
+      const html = createHtml(this.apiDocObj);
       const handler = async (ctx: any) => {
         ctx.status = 200;
-        ctx.body = createHtml(this.apiDocObj);
+        ctx.body = html;
       };
       if (this.apiDocAuth) {
         router.get(this.apiDoc, jwt.middleware(), handler);
