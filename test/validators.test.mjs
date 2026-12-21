@@ -80,6 +80,15 @@ assert.equal(validators.stripTags('<a href="x>y">t</a>'), 't', 'stripTags with >
   validators.stripTags('<a x'.repeat(8000));
   assert.ok(Date.now() - start < 500, 'stripTags runs in linear time');
 }
+assert.equal(validators.stripScripts('a<script>x</script>b'), 'ab', 'stripScripts');
+assert.equal(validators.stripScripts('<scr<script>x</script>ipt>alert(1)</script>'), '', 'stripScripts nested fragments');
+assert.equal(validators.stripTags('<scr<b>ipt>x'), 'x', 'stripTags nested fragments');
+{
+  const start = Date.now();
+  const deep = validators.stripTags(`${'<'.repeat(20000)}${'b>'.repeat(20000)}`);
+  assert.ok(!/[<>]/.test(deep), 'stripTags deep nesting leaves no brackets');
+  assert.ok(Date.now() - start < 500, 'stripTags deep nesting is bounded');
+}
 assert.equal(validators.sanitize('a";b\\c'), 'abc', 'sanitize removes unsafe chars');
 assert.equal(validators.sanitize('a..b'), 'ab', 'sanitize removes path traversal');
 

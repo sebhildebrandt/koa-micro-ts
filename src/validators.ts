@@ -3,12 +3,25 @@ const ScriptFragment = '<script[^>]*>([\\S\\s]*?)</script\\s*>';
 const strip = (str: string) => {
   return str ? str.replace(/^\s+/, '').replace(/\s+$/, '') : '';
 };
+// one pass can reassemble a tag from nested fragments (<scr<script></script>ipt>); deeper nesting is hostile, drop all brackets
+const untilStable = (str: string, fn: (s: string) => string) => {
+  for (let i = 0; i < 10; i++) {
+    const next = fn(str);
+    if (next === str) {
+      return str;
+    }
+    str = next;
+  }
+  return str.replace(/[<>]/g, '');
+};
+/** Not an XSS filter: use context-aware output encoding for HTML output. */
 const stripTags = (str: string) => {
   // lookahead + backreference makes each attribute token atomic (no exponential backtracking)
-  return str ? str.replace(/<\w+(\s+(?:(?=("[^"]*"|'[^']*'|[^<>]))\2)+)?(\/)?>|<\/\w+>/gi, '') : '';
+  return str ? untilStable(str, (s) => s.replace(/<\w+(\s+(?:(?=("[^"]*"|'[^']*'|[^<>]))\2)+)?(\/)?>|<\/\w+>/gi, '')) : '';
 };
+/** Not an XSS filter: use context-aware output encoding for HTML output. */
 const stripScripts = (str: string) => {
-  return str ? str.replace(new RegExp(ScriptFragment, 'img'), '') : '';
+  return str ? untilStable(str, (s) => s.replace(new RegExp(ScriptFragment, 'img'), '')) : '';
 };
 
 const validator = {
