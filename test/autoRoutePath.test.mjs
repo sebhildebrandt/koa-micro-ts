@@ -14,6 +14,7 @@ try {
   await autoRoute(app, relative(process.cwd(), dir), '/api');
   assert.ok(mounted, 'routes mounted from a relative path');
   assert.ok(mounted.router.stack.some((l) => l.path === '/api/hello'), 'route /api/hello registered');
+  await assert.rejects(autoRoute(app, join(dir, 'missing'), '/api'), /ENOENT/, 'missing route directory throws');
   console.log('autoRoute relative path: passed');
 } finally {
   rmSync(dir, { recursive: true, force: true });

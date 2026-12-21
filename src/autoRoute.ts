@@ -153,6 +153,8 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
   auth = auth ?? false;
   // dynamic import() resolves relative to this module, not the cwd
   routepath = resolve(routepath);
+  // a wrong path must fail loudly instead of mounting zero routes
+  statSync(routepath);
 
   // Wildcards registered earlier swallow everything below their base, including
   // routes added by a later autoRoute() call — a public wildcard would silently
