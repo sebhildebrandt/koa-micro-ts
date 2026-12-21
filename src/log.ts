@@ -262,7 +262,7 @@ class Logger {
     }
     const logMsg = this.formatMessage(type, forceTimestamp ?? this.logTimestamp, forceLogtype ?? this.logType, msg);
     if (this.logToFile) {
-      this.logSize += logMsg.length + 2;
+      this.logSize += Buffer.byteLength(logMsg);
       this.append(logMsg);
       this.checkLogRotate();
     } else {

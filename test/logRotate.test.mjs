@@ -25,6 +25,12 @@ try {
   const lines = new Set(text.split('\n').filter(Boolean));
   assert.equal(lines.size, total, 'no log line lost during rotation');
 
+  // size counts bytes: 'äää\n' is 7 bytes, so two lines reach a 13 byte limit
+  const bytes = new Logger({ level: LogLevels.all, logTimestamp: false, logType: false, logFileName: 'bytes', logPath: dir, logFileMaxSize: 13 });
+  bytes.info('äää');
+  bytes.info('äää');
+  assert.equal(readFileSync(join(dir, 'bytes.1.log'), 'utf8'), 'äää\näää\n', 'rotates by byte size');
+
   // external rotation (logrotate "create" mode): the logger must reopen the moved file
   const ext = new Logger({ level: LogLevels.all, logTimestamp: false, logType: false, logFileName: 'ext', logPath: dir });
   ext.info('before');
