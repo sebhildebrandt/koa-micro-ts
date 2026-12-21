@@ -72,6 +72,14 @@ no(validators.isCreditCard('4111111111111112'), 'fails Luhn');
 // sanitizers
 assert.equal(validators.strip('  hi  '), 'hi', 'strip trims');
 assert.equal(validators.stripTags('<b>hi</b>'), 'hi', 'stripTags');
+assert.equal(validators.stripTags('<a href="x>y">t</a>'), 't', 'stripTags with > in quoted attribute');
+{
+  // ReDoS guard
+  const start = Date.now();
+  validators.stripTags(`<a ${'""'.repeat(5000)}`);
+  validators.stripTags('<a x'.repeat(8000));
+  assert.ok(Date.now() - start < 500, 'stripTags runs in linear time');
+}
 assert.equal(validators.sanitize('a";b\\c'), 'abc', 'sanitize removes unsafe chars');
 assert.equal(validators.sanitize('a..b'), 'ab', 'sanitize removes path traversal');
 

@@ -4,7 +4,8 @@ const strip = (str: string) => {
   return str ? str.replace(/^\s+/, '').replace(/\s+$/, '') : '';
 };
 const stripTags = (str: string) => {
-  return str ? str.replace(/<\w+(\s+("[^"]*"|'[^']*'|[^>])+)?(\/)?>|<\/\w+>/gi, '') : '';
+  // lookahead + backreference makes each attribute token atomic (no exponential backtracking)
+  return str ? str.replace(/<\w+(\s+(?:(?=("[^"]*"|'[^']*'|[^<>]))\2)+)?(\/)?>|<\/\w+>/gi, '') : '';
 };
 const stripScripts = (str: string) => {
   return str ? str.replace(new RegExp(ScriptFragment, 'img'), '') : '';
