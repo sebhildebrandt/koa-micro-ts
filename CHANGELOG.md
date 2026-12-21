@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file.
 Releases before 5.0.0 are described in the [README](README.md).
 
-## [Unreleased]
+## [7.1.0] - 2026-12-21
 
 - Code audit fixes: ReDoS in `isUrl`/`stripTags`, nested tag bypass in `stripScripts`, log rotation data loss and crash, `--key=value` args, `autoRoute` on missing directory, verify-only JWT setup, faster file logging.
 

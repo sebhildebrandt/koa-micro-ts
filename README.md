@@ -64,7 +64,7 @@ specificity, and `app.start()` / `app.close()` return promises. It requires
 Node 20+. See the breaking changes below and the full
 [CHANGELOG](CHANGELOG.md).
 
-Unreleased: code audit fixes (security, logging, args, JWT), see [CHANGELOG](CHANGELOG.md).
+Version 7.1.0: code audit fixes (security, logging, args, JWT), see [CHANGELOG](CHANGELOG.md).
 
 ## New Release 6
 
