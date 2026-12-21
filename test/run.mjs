@@ -14,6 +14,7 @@ const tests = [
   './logRotate.test.mjs',
   './static.test.mjs',
   './cors.test.mjs',
+  './catchErrors.test.mjs',
   './integration.test.mjs',
   './instance.test.mjs',
   './shutdown.test.mjs',
