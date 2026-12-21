@@ -34,13 +34,13 @@
 
 import {
   appendFileSync,
-  createReadStream,
-  createWriteStream,
   existsSync,
   mkdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import readline from 'node:readline';
@@ -126,14 +126,15 @@ const calcMacSize = (val: string | number): number => {
   return result;
 };
 
+// shortcut: sync gzip blocks the event loop once per rotation (a few ms per MB), move to a worker for very large log files
 const zipFile = (source: string, destination: string) => {
-  const gzip = zlib.createGzip();
-  const inFile = createReadStream(source);
-  const outFile = createWriteStream(destination);
-  inFile.on('end', () => {
+  try {
+    writeFileSync(destination, zlib.gzipSync(readFileSync(source)));
     rmSync(source);
-  });
-  inFile.pipe(gzip).pipe(outFile);
+  } catch (err: any) {
+    // keep the uncompressed file: no log lines lost, no crash
+    console.error(`log rotation: could not compress ${source}: ${err.message}`);
+  }
 };
 
 class Logger {
