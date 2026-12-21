@@ -82,7 +82,11 @@ app.logger({
 app.log.trace('This is a log message');
 ```
 
-If you add a `logFileName` option, all logs are streamed to this file. Otherwise all logs will go to STDOUT.
+If you add a `logFileName` option, all logs are written to this file. Otherwise all logs will go to STDOUT.
+
+The file is created when the logger is initialized and stays open. If an
+external tool (e.g. `logrotate`) moves or deletes it, the logger reopens the
+path within one second.
 
 ### Log file rotation
 
@@ -101,3 +105,7 @@ app.log.trace('This is a log message');
 By specifying a `logFileMaxSize` option, you can enable log file rotation. Define the max size in bytes OR with suffix k, m, g for kB, MB, GB.
 
 The `logFileMaxHistory` option specifies the maximum number of files for the log rotation. Setting `logFileZipHistory` to true will enable file compression for the log file history.
+
+The size is counted in bytes. Compression runs synchronously during the
+rotation (a few milliseconds per MB). If it fails (e.g. disk full), the
+uncompressed file is kept as `<name>.0.log` and an error is written to STDERR.

@@ -38,6 +38,9 @@ function:
 async app.autoRoute(path.join(__dirname, '/routes'), '/api/v1');
 ```
 
+If the directory does not exist, `autoRoute()` rejects (`ENOENT`) instead of
+mounting no routes.
+
 Have a look at `examples/src/example.ts` (especially line 95) and the directory
 `examples/src/routes` for a full example how to call .
 

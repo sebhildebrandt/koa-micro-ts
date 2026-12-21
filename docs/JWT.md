@@ -35,6 +35,21 @@ Note: calling `app.jwt()` again reloads the keys, so a second call with new
 key paths takes effect. Use absolute key paths (e.g. via `join(__dirname, ...)`) —
 relative paths depend on the process working directory.
 
+## Verify-only services
+
+A service that only verifies tokens (issued by another service) needs only the
+public key:
+
+```
+const jwt = app.jwt({
+  publicKey: join(__dirname, '/rs256.pub')
+});
+```
+
+`jwt.middleware()` and `jwt.check()` work as usual; `jwt.sign()` throws
+`jwt.sign: no privateKey configured`. An explicitly configured `privateKey`
+that cannot be read still makes `app.jwt()` throw.
+
 ## Use auto-route with JWT
 
 To protect all directory based auto-generated routes from path `/controllers/protected`, call `autoRoute()` like this:

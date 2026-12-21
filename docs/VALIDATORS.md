@@ -30,6 +30,11 @@ Additionally `validator` has some basic strip functions to clean up input:
 > SQL injection, XSS or path traversal — such filters can be bypassed.
 > `sanitize` and `stripAll` are deprecated. Use parameterized queries,
 > context-aware output encoding and server-side validation instead.
+>
+> `stripTags` and `stripScripts` repeat until no tag is left, so nested
+> fragments like `<scr<script></script>ipt>` cannot reassemble a tag. Input
+> nested deeper than 10 levels is treated as hostile: all `<` and `>` are
+> removed. All validators run in linear time on untrusted input.
 
 Here is an example how you can use the build-in validators:
 

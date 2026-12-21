@@ -15,6 +15,11 @@ This will invoke parsing of command line arguments. They will be parsed as follo
 | -v | single dash with one single character | v: true |
 | --verbose | double dash with more than character | verbose: true |
 | --name 'abc' | double dash with more than character followed by string | name: 'abc' |
+| --port=3000 | double dash with `=` and value | port: 3000 |
+| --offset -1 | a negative number counts as value | offset: -1 |
+| key=value | bare key with `=` | key: 'value' |
+
+Numeric values are returned as numbers.
 
 Command line arguments are now available as a JSON object as a property of app: `app.args`
 

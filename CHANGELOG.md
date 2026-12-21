@@ -3,6 +3,10 @@
 All notable changes to this project are documented in this file.
 Releases before 5.0.0 are described in the [README](README.md).
 
+## [Unreleased]
+
+- Code audit fixes: ReDoS in `isUrl`/`stripTags`, nested tag bypass in `stripScripts`, log rotation data loss and crash, `--key=value` args, `autoRoute` on missing directory, verify-only JWT setup, faster file logging.
+
 ## [7.0.0] - 2026-11-28
 
 Version 7 adds request validation, OpenAPI export with Swagger UI, scope-based

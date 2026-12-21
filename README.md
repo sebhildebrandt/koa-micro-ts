@@ -64,6 +64,8 @@ specificity, and `app.start()` / `app.close()` return promises. It requires
 Node 20+. See the breaking changes below and the full
 [CHANGELOG](CHANGELOG.md).
 
+Unreleased: code audit fixes (security, logging, args, JWT), see [CHANGELOG](CHANGELOG.md).
+
 ## New Release 6
 
 Version 6 makes wildcard routes work with `@koa/router` 15 (path-to-regexp 8):

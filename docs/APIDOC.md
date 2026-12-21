@@ -11,6 +11,8 @@ app.autoRoute(path.join(__dirname, 'controllers/api/v1'), '/api/v1');
 
 This generates an API documentation on endpoint `/api/doc` for all routes fount in `controlers/api/v1`.
 
+The page is rendered once in `app.start()`, so routes must be added before.
+
 The API doc page exposes your complete API structure. In production either
 disable it (only set `app.apiDoc` when `app.development` is true) or protect
 it with JWT (needs `app.jwt()` to be initialized first):
