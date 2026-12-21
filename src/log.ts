@@ -95,6 +95,18 @@ const LogLevels = {
   all: 7,
 };
 
+// message type -> label, color and the minimum log level that prints it
+const types: Record<number, { label: string; color: (s: string) => string; minLevel: number }> = {
+  1: { label: 'ERROR', color: chalk.red, minLevel: LogLevels.error },
+  2: { label: 'WARN', color: chalk.yellow, minLevel: LogLevels.warn },
+  3: { label: 'TRACE', color: chalk.blue, minLevel: LogLevels.trace },
+  4: { label: 'INFO', color: chalk.green, minLevel: LogLevels.info },
+  5: { label: 'HTTP', color: chalk.green, minLevel: LogLevels.http },
+  6: { label: 'NOTE', color: chalk.cyan, minLevel: LogLevels.note },
+  7: { label: 'LOG', color: chalk.grey, minLevel: LogLevels.all },
+  8: { label: 'LOG', color: chalk.white, minLevel: LogLevels.all },
+};
+
 interface iLogOptions {
   level?: number;
   logTimestamp?: boolean;
@@ -150,15 +162,6 @@ class Logger {
   private logFileZipHistory = false;
   private logFileExtHistory = '';
 
-  private levels: any = {
-    error: false,
-    warn: false,
-    trace: false,
-    info: false,
-    http: false,
-    note: false,
-    all: false,
-  };
   private level = LogLevels.all;
 
   constructor(options?: iLogOptions) {
@@ -173,28 +176,6 @@ class Logger {
     this.logFileZipHistory =
       options && options.logFileZipHistory !== undefined ? options.logFileZipHistory : this.logFileZipHistory;
     this.logFileExtHistory = this.logFileZipHistory ? '.gz' : '';
-
-    if (this.level >= LogLevels.error) {
-      this.levels.error = true;
-    }
-    if (this.level >= LogLevels.warn) {
-      this.levels.warn = true;
-    }
-    if (this.level >= LogLevels.trace) {
-      this.levels.trace = true;
-    }
-    if (this.level >= LogLevels.info) {
-      this.levels.info = true;
-    }
-    if (this.level >= LogLevels.http) {
-      this.levels.http = true;
-    }
-    if (this.level >= LogLevels.note) {
-      this.levels.note = true;
-    }
-    if (this.level >= LogLevels.all) {
-      this.levels.all = true;
-    }
 
     if (this.logFileName) {
       // log to file
@@ -244,140 +225,28 @@ class Logger {
     }
   }
 
-  log = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // white
-    if (this.levels.all) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(8, forceTimestamp, forceLogtype, msg || '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
+  private write(type: number, msg = '', forceTimestamp?: boolean, forceLogtype?: boolean) {
+    if (this.level < (types[type]?.minLevel ?? LogLevels.all)) {
+      return;
     }
-  };
-
-  light = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // grey
-    if (this.levels.all) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(7, forceTimestamp, forceLogtype, msg || '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
+    const logMsg = this.formatMessage(type, forceTimestamp ?? this.logTimestamp, forceLogtype ?? this.logType, msg);
+    if (this.logToFile) {
+      this.logSize += logMsg.length + 2;
+      appendFileSync(this.logFileNameFull, logMsg);
+      this.checkLogRotate();
+    } else {
+      console.log(logMsg);
     }
-  };
+  }
 
-  note = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // blue
-    if (this.levels.note) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(6, forceTimestamp, forceLogtype, msg || '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
-    }
-  };
-
-  http = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // green
-    if (this.levels.http) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(5, forceTimestamp, forceLogtype, msg || '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
-    }
-  };
-
-  info = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // green
-    if (this.levels.info) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(4, forceTimestamp, forceLogtype, msg || '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
-    }
-  };
-
-  trace = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // cyan
-    if (this.levels.trace) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(3, forceTimestamp, forceLogtype, msg || '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
-    }
-  };
-
-  warn = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // yellow
-    if (this.levels.warn) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(2, forceTimestamp, forceLogtype, msg || '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
-    }
-  };
-
-  error = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => {
-    // red
-    if (this.levels.error) {
-      forceLogtype = forceLogtype === undefined ? this.logType : forceLogtype;
-      forceTimestamp = forceTimestamp === undefined ? this.logTimestamp : forceTimestamp;
-      const logMsg = this.formatMessage(1, forceTimestamp, forceLogtype, msg ?? '');
-      if (this.logToFile) {
-        this.logSize += logMsg.length + 2;
-        appendFileSync(this.logFileNameFull, logMsg);
-
-        this.checkLogRotate();
-      } else {
-        console.log(logMsg);
-      }
-    }
-  };
+  log = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(8, msg, forceTimestamp, forceLogtype);
+  light = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(7, msg, forceTimestamp, forceLogtype);
+  note = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(6, msg, forceTimestamp, forceLogtype);
+  http = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(5, msg, forceTimestamp, forceLogtype);
+  info = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(4, msg, forceTimestamp, forceLogtype);
+  trace = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(3, msg, forceTimestamp, forceLogtype);
+  warn = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(2, msg, forceTimestamp, forceLogtype);
+  error = (msg?: string, forceTimestamp?: boolean, forceLogtype?: boolean) => this.write(1, msg, forceTimestamp, forceLogtype);
 
   clear = (num: number) => {
     // clears given lines of numbers in console
@@ -396,87 +265,26 @@ class Logger {
     return this.level;
   };
 
-  private formatMessage = (loglevel: number, forceTimestamp: boolean, forceLogtype: boolean, msg: string) => {
+  private formatMessage = (type: number, forceTimestamp: boolean, forceLogtype: boolean, msg: string) => {
+    const t = types[type];
     let level = '';
-    let l = 0;
     let timestamp = '';
-    if (forceLogtype) {
-      if (loglevel === 1) {
-        level = this.logToFile ? 'ERROR' : chalk.red('ERROR');
-        l = 5;
-      }
-      if (loglevel === 2) {
-        level = this.logToFile ? 'WARN' : chalk.yellow('WARN');
-        l = 4;
-      }
-      if (loglevel === 3) {
-        level = this.logToFile ? 'TRACE' : chalk.blue('TRACE');
-        l = 5;
-      }
-      if (loglevel === 4) {
-        level = this.logToFile ? 'INFO' : chalk.green('INFO');
-        l = 4;
-      }
-      if (loglevel === 5) {
-        level = this.logToFile ? 'HTTP' : chalk.green('HTTP');
-        l = 4;
-      }
-      if (loglevel === 6) {
-        level = this.logToFile ? 'NOTE' : chalk.cyan('NOTE');
-        l = 4;
-      }
-      if (loglevel === 7) {
-        level = this.logToFile ? 'LOG' : chalk.grey('LOG');
-        l = 3;
-      }
-      if (loglevel === 8) {
-        level = this.logToFile ? 'LOG' : chalk.white('LOG');
-        l = 3;
-      }
+    if (forceLogtype && t) {
+      level = (this.logToFile ? t.label : t.color(t.label)) + ' '.repeat(7 - t.label.length);
     }
     if (forceTimestamp) {
       const now = new Date();
-      const date = [now.getFullYear(), `0${now.getMonth() + 1}`.substr(-2), `0${now.getDate()}`.substr(-2)];
-      const time = [
-        `0${now.getHours()}`.substr(-2),
-        `0${now.getMinutes()}`.substr(-2),
-        `0${now.getSeconds()}`.substr(-2),
-      ];
-      // Return the formatted string
-      timestamp = `${date.join('-')} ${time.join(':')}`;
+      const pad = (n: number) => `0${n}`.slice(-2);
+      timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     }
     const divider = this.logToFile ? '| ' : chalk.dark('| ');
-    const header =
-      (timestamp ? `${timestamp} ${divider}` : '') + (level ? `${level}${'         '.substr(0, 7 - l)}${divider}` : '');
+    const header = (timestamp ? `${timestamp} ${divider}` : '') + (level ? `${level}${divider}` : '');
 
-    if (!level && !this.logToFile) {
-      if (loglevel === 1) {
-        msg = chalk.red(msg);
-      }
-      if (loglevel === 2) {
-        msg = chalk.yellow(msg);
-      }
-      if (loglevel === 3) {
-        msg = chalk.blue(msg);
-      }
-      if (loglevel === 4) {
-        msg = chalk.green(msg);
-      }
-      if (loglevel === 5) {
-        msg = chalk.green(msg);
-      }
-      if (loglevel === 6) {
-        msg = chalk.cyan(msg);
-      }
-      if (loglevel === 7) {
-        msg = chalk.grey(msg);
-      }
-      if (loglevel === 8) {
-        msg = chalk.white(msg);
-      }
+    if (!level && !this.logToFile && t) {
+      msg = t.color(msg);
     }
 
-    return (header ? header + msg : msg) + (this.logToFile ? '\n' : '');
+    return header + msg + (this.logToFile ? '\n' : '');
   };
 }
 
