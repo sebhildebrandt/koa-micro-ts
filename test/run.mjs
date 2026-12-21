@@ -13,6 +13,7 @@ const tests = [
   './logger.test.mjs',
   './logRotate.test.mjs',
   './static.test.mjs',
+  './cors.test.mjs',
   './integration.test.mjs',
   './instance.test.mjs',
   './shutdown.test.mjs',
