@@ -34,9 +34,15 @@ export default (alias?: Record<string, string>): Args => {
   args.forEach((val, index) => {
     if (index === current) {
       current = index + 1;
-      if (val.startsWith('--') && val.length > 2) {
+      const next = args[index + 1];
+      const nextIsValue = !!next && (!next.startsWith('-') || isNumeric(next));
+      if (val.startsWith('--') && val.length > 2 && val.indexOf('=') > 2) {
+        const eq = val.indexOf('=');
+        const value = val.substring(eq + 1);
+        result[val.substring(2, Math.min(eq, 100))] = isNumeric(value) ? parseFloat(value) : value;
+      } else if (val.startsWith('--') && val.length > 2) {
         const param = val.substring(2, 100);
-        if (args[index + 1] && !args[index + 1].startsWith('-') && args[index + 1].trim() !== '=') {
+        if (nextIsValue && next.trim() !== '=') {
           result[param] = isNumeric(args[index + 1]) ? parseFloat(args[index + 1]) : args[index + 1];
           current++;
         } else {
@@ -51,7 +57,7 @@ export default (alias?: Record<string, string>): Args => {
           }
           result[part] = true;
         }
-        if (args[index + 1] && !args[index + 1].startsWith('-') && args[index + 1].indexOf('=') === -1) {
+        if (nextIsValue && next.indexOf('=') === -1) {
           if (alias[part]) {
             part = alias[part];
           }

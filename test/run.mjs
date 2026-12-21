@@ -8,6 +8,7 @@ const tests = [
   './autoRouteOrder.test.mjs',
   './autoRoutePath.test.mjs',
   './validators.test.mjs',
+  './args.test.mjs',
   './requestStats.test.mjs',
   './logger.test.mjs',
   './logRotate.test.mjs',
