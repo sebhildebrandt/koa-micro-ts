@@ -41,16 +41,16 @@ const config: any = {
   audience: undefined as string | string[] | undefined
 };
 
-const JWT: any = {
-  decode: _jwt.decode,
-  sign: _jwt.sign,
-  verify: (token: any, secret: any, opts: any) => {
-    return new Promise((resolve, reject) => {
-      _jwt.verify(token, secret, opts, (error, decoded) => {
-        error ? reject(error) : resolve(decoded);
-      });
+const verifyAsync = (token: any, secret: any, opts: any): Promise<any> =>
+  new Promise((resolve, reject) => {
+    _jwt.verify(token, secret, opts, (error: any, decoded: any) => {
+      error ? reject(error) : resolve(decoded);
     });
-  }
+  });
+
+const bearerToken = (ctx: any): string | undefined => {
+  const parts = ctx.header.authorization?.split(' ');
+  return parts?.length === 2 && /^Bearer$/i.test(parts[0]) ? parts[1] : undefined;
 };
 
 const init = (options: JwtOptions = {}) => {
@@ -82,69 +82,33 @@ const claimChecks = () => ({
 });
 
 const middleware = () => {
-  //  module.exports = function (opts) {
+  const algorithms = [config.algorithm];
 
-  const opts: any = {
-    secret: publicKey,
-    key: 'user',
-    algorithms: [config.algorithm]
-  };
-
-  const middleWare = async (ctx: any, next: any) => {
-    let token;
-    let msg;
-    let user;
-    let parts;
-    let scheme;
-    let credentials;
-    let secret;
-
-    if (opts.cookie && ctx.cookies.get(opts.cookie)) {
-      token = ctx.cookies.get(opts.cookie);
-
-    } else if (ctx.header.authorization) {
-      parts = ctx.header.authorization.split(' ');
-      if (parts.length === 2) {
-        scheme = parts[0];
-        credentials = parts[1];
-
-        if (/^Bearer$/i.test(scheme)) {
-          token = credentials;
-        }
-      } else {
-        if (!opts.passthrough) {
-          ctx.throw(401, 'Bad Authorization header format. Format is "Authorization: Bearer <token>"\n');
-        }
-      }
-    } else {
-      if (!opts.passthrough) {
-        ctx.throw(401, 'No Authorization header found\n');
-      }
+  return async (ctx: any, next: any) => {
+    if (!ctx.header.authorization) {
+      ctx.throw(401, 'No Authorization header found\n');
     }
-
-    secret = publicKey;
-    if (!secret) {
+    if (ctx.header.authorization.split(' ').length !== 2) {
+      ctx.throw(401, 'Bad Authorization header format. Format is "Authorization: Bearer <token>"\n');
+    }
+    if (!publicKey) {
       ctx.throw(401, 'Invalid secret\n');
     }
-
+    let user: any;
     try {
-      user = await JWT.verify(token, secret, { ...opts, ...claimChecks() });
-      // only expose the verified payload — never unverified decode() results
-      ctx.jwt = user;
-    } catch (e: any) {
-      msg = `Invalid token${opts.debug ? ` - ${e.message}\n` : '\n'}`;
+      user = await verifyAsync(bearerToken(ctx), publicKey, { algorithms, ...claimChecks() });
+    } catch {
+      user = undefined;
     }
-
-    if (user || opts.passthrough) {
-      ctx.state = ctx.state || {};
-      ctx.state[opts.key] = user;
-      await next();
-    } else {
-      ctx.throw(401, msg);
+    if (!user) {
+      ctx.throw(401, 'Invalid token\n');
     }
+    // only expose the verified payload — never unverified decode() results
+    ctx.jwt = user;
+    ctx.state = ctx.state || {};
+    ctx.state.user = user;
+    await next();
   };
-
-  return middleWare;
 };
 
 const sign = (claims: any, expiresIn?: any) => {
@@ -163,35 +127,11 @@ const sign = (claims: any, expiresIn?: any) => {
 };
 
 const check = async (ctx: any) => {
-  const opts: any = {
-    // debug: 1,
-    secret: publicKey,
-    algorithms: [config.algorithm]
-  };
-  let token;
-  let parts;
-  let scheme;
-  let credentials;
-  let secret;
-  let user = {};
-  if (ctx.header.authorization) {
-    parts = ctx.header.authorization.split(' ');
-    if (parts.length === 2) {
-      scheme = parts[0];
-      credentials = parts[1];
-
-      if (/^Bearer$/i.test(scheme)) {
-        token = credentials;
-      }
-    }
-  }
-
-  secret = publicKey;
-  if (secret && token) {
+  const token = bearerToken(ctx);
+  if (publicKey && token) {
     try {
-      // only expose the verified payload — never unverified decode() results
-      user = await JWT.verify(token, secret, { ...opts, ...claimChecks() });
-      ctx.jwt = JWT.decode(token);
+      const user = await verifyAsync(token, publicKey, { algorithms: [config.algorithm], ...claimChecks() });
+      ctx.jwt = _jwt.decode(token);
       ctx.jwt.user = user;
     } catch {
       ctx.jwt = {};

@@ -19,9 +19,20 @@ try {
   assert.throws(() => jwt.sign({ sub: 'x' }), /no privateKey configured/, 'sign without private key throws');
 
   const token = jsonwebtoken.sign({ sub: 'x' }, keys.privateKey, { algorithm: 'RS256', expiresIn: 60 });
-  let user;
-  await jwt.middleware()({ header: { authorization: `Bearer ${token}` }, state: {} , throw: (s) => { throw new Error(String(s)); } }, async () => { user = 'ok'; });
-  assert.equal(user, 'ok', 'verify works with public key only');
+  const run = async (authorization) => {
+    const ctx = { header: authorization ? { authorization } : {}, state: {}, throw: (status) => { throw Object.assign(new Error('http'), { status }); } };
+    try {
+      await jwt.middleware()(ctx, async () => {});
+      return ctx.state.user?.sub;
+    } catch (err) {
+      return err.status;
+    }
+  };
+  assert.equal(await run(`Bearer ${token}`), 'x', 'verify works with public key only');
+  assert.equal(await run(undefined), 401, 'missing header');
+  assert.equal(await run(`Basic ${token}`), 401, 'non-bearer scheme');
+  assert.equal(await run(`Bearer ${token} extra`), 401, 'bad header format');
+  assert.equal(await run('Bearer not.a.token'), 401, 'invalid token');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
