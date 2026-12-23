@@ -64,7 +64,11 @@ specificity, and `app.start()` / `app.close()` return promises. It requires
 Node 20+. See the breaking changes below and the full
 [CHANGELOG](CHANGELOG.md).
 
-Version 7.1.0: code audit fixes (security, logging, args, JWT), see [CHANGELOG](CHANGELOG.md).
+| Version | Changes |
+|---------|---------|
+| 7.2.1 | more robust validators, `catchErrors()` and `parseArgs()` |
+| 7.2.0 | JWT keys per app instance, stricter validators, security fixes (ReDoS, log forging, koa 3.3.1) |
+| 7.1.0 | code audit fixes (security, logging, args, JWT) |
 
 ## New Release 6
 
