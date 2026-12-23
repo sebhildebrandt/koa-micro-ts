@@ -115,7 +115,7 @@ const validator = {
     return isScalar(str) && /^[+-]?\d+$/.test(str);
   },
   isDecimal(str: string) {
-    return str !== '' && match(str, /^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
+    return str !== '' && match(str, /^(?=-?\.?[0-9])(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
   },
   isDivisibleBy(str: string, n: number) {
     return validator.isNumber(str) && Number(str) % n === 0;

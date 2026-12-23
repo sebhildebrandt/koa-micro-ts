@@ -47,6 +47,8 @@ no(validators.isNumeric('4.2'), 'numeric rejects float');
 assert.equal(validators.isInt('42'), true, 'isInt');
 assert.equal(validators.isInt('4.2'), false, 'isInt float');
 ok(validators.isDecimal('4.2'), 'decimal');
+for (const s of ['5', '-5', '.5', '5.', '-1.5e-3']) { ok(validators.isDecimal(s), `decimal: ${s}`); }
+for (const s of ['.', 'e5', '.e5', '-', '-.', '1.2.3', '']) { no(validators.isDecimal(s), `not a decimal: ${s}`); }
 ok(validators.isHex('ff00aa'), 'hex');
 no(validators.isHex('gg'), 'hex invalid');
 ok(validators.isLowercase('abc123'), 'lowercase');
