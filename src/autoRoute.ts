@@ -123,22 +123,21 @@ export const compareRouteSpecificity = (a: string, b: string): number => {
   return 0;
 };
 
+// errors are not caught: an unreadable directory must not silently drop its routes
 const readdirSyncRecursive = (filePath: string, allFiles: string[]) => {
-  try {
-    const stats = statSync(filePath);
+  const stats = statSync(filePath);
 
-    if (stats.isFile()) {
-      // base case
-      allFiles.push(filePath);
-    } else if (stats.isDirectory()) {
-      // induction step
-      readdirSync(filePath).forEach((fileName) => {
-        if ('.' !== fileName.substring(0, 1)) {
-          readdirSyncRecursive(join(filePath, fileName), allFiles);
-        }
-      });
-    }
-  } catch { }
+  if (stats.isFile()) {
+    // base case
+    allFiles.push(filePath);
+  } else if (stats.isDirectory()) {
+    // induction step
+    readdirSync(filePath).forEach((fileName) => {
+      if ('.' !== fileName.substring(0, 1)) {
+        readdirSyncRecursive(join(filePath, fileName), allFiles);
+      }
+    });
+  }
 };
 
 /**
