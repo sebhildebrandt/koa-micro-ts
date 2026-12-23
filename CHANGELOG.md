@@ -3,6 +3,41 @@
 All notable changes to this project are documented in this file.
 Releases before 5.0.0 are described in the [README](README.md).
 
+## [Unreleased]
+
+### Changed
+
+- **JWT** keys and options belong to the app instance. With several `KoaMicro`
+  instances in one process, call `app.jwt()` on each of them; before, the last
+  call replaced the keys of all instances.
+- **Validators** are stricter: `isInt`, `min`, `max`, `isAfter` and `isBefore`
+  return `false` for invalid input (e.g. `12abc`), `isInt` also for `4.0`.
+  `isIP` uses `node:net` and rejects values such as `12:30` or `010.0.0.1`.
+- `logFileMaxSize` accepts upper case suffixes (`10M`, `10MB`); invalid values
+  throw at startup.
+- `autoRoute()` throws if a directory or file below the route path cannot be
+  read, instead of skipping it.
+- `app.start()` works again after `app.close()`; closing twice no longer rejects.
+
+### Fixed
+
+- Logger: a log file that cannot be written or rotated no longer breaks
+  requests; lines go to STDERR until the file is available again.
+- `apiHistoryFallback()` no longer hides the `apiDoc` and Swagger UI pages and
+  ignores the query string.
+- `stats()` counts requests that end with a thrown error.
+- `static()` no longer modifies the options object passed in.
+- `cors()` headers are kept on error responses.
+- API doc page shows path and body parameters together; apidoc comments are
+  parsed with any line ending and incomplete `@apiParam` tags are skipped.
+- `catchErrors()` returns the JSON error body when `undefined` is thrown.
+
+### Security
+
+- `strip`, `stripTags` and `stripScripts` run in linear time (ReDoS).
+- Control characters are removed from logged error messages (log forging).
+- koa 3.3.1 (host header validation bypass).
+
 ## [7.1.0] - 2026-12-21
 
 - Code audit fixes: ReDoS in `isUrl`/`stripTags`, nested tag bypass in `stripScripts`, log rotation data loss and crash, `--key=value` args, `autoRoute` on missing directory, verify-only JWT setup, faster file logging.
