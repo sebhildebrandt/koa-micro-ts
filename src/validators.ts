@@ -1,6 +1,11 @@
 import { isIP } from 'node:net';
 
 const isString = (value: unknown): value is string => typeof value === 'string';
+const isScalar = (value: unknown): value is string | number => isString(value) || typeof value === 'number';
+const parseDate = (value: unknown) => {
+  if (value instanceof Date) { return value.getTime(); }
+  return isScalar(value) ? Date.parse(String(value)) : NaN;
+};
 const match = (str: string, pattern: RegExp) => {
   return isString(str) ? str.match(pattern) : null;
 };
@@ -59,7 +64,7 @@ const validator = {
     return isString(str) && str.length < 2083 && str.match(/^(?::\d{2,5})?(?:\/[^\s]*)?$/i);
   },
   isIP(str: string) {
-    return isIP(str);
+    return isString(str) ? isIP(str) : 0;
   },
   isIPv4(str: string) {
     return validator.isIP(str) === 4;
@@ -94,11 +99,11 @@ const validator = {
     return match(str, /^-?[0-9]+$/);
   },
   isNumber(n: any) {
-    return !isNaN(parseFloat(n)) && isFinite(n);
+    return isScalar(n) && !isNaN(parseFloat(n as string)) && isFinite(n as number);
   },
   isHex(str: string) {
     const re = /^([a-fA-F0-9]{2})+$/;
-    return (re.test(str));
+    return isScalar(str) && re.test(str);
   },
   isLowercase(str: string) {
     return match(str, /^[a-z0-9]+$/);
@@ -107,7 +112,7 @@ const validator = {
     return match(str, /^[A-Z0-9]+$/);
   },
   isInt(str: string) {
-    return /^[+-]?\d+$/.test(str);
+    return isScalar(str) && /^[+-]?\d+$/.test(str);
   },
   isDecimal(str: string) {
     return str !== '' && match(str, /^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
@@ -135,6 +140,7 @@ const validator = {
   },
   // pattern must never come from user input (ReDoS risk)
   regex(str: string, pattern: any, modifiers: string) {
+    if (!isScalar(str)) { return null; }
     str += '';
     if (Object.prototype.toString.call(pattern).slice(8, -1) !== 'RegExp') {
       pattern = new RegExp(pattern, modifiers);
@@ -160,20 +166,13 @@ const validator = {
     return match(str, pattern);
   },
   isDate(str: string) {
-    const intDate = Date.parse(str);
-    return !isNaN(intDate);
+    return !isNaN(parseDate(str));
   },
   isAfter(str: string, date?: Date | string) {
-    date = date || new Date();
-    const origDate = Date.parse(str);
-    const compDate = (date instanceof Date) ? Date.parse(date.toISOString()) : Date.parse(date);
-    return origDate > compDate;
+    return parseDate(str) > parseDate(date || new Date());
   },
   isBefore(str: string, date: Date | string) {
-    date = date || new Date();
-    const origDate = Date.parse(str);
-    const compDate = (date instanceof Date) ? Date.parse(date.toISOString()) : Date.parse(date);
-    return origDate < compDate;
+    return parseDate(str) < parseDate(date || new Date());
   },
   // isIn(str, options) {
   //   let validOptions = options && typeof options.indexOf === 'function';

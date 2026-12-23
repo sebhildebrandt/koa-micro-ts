@@ -142,6 +142,20 @@ for (const value of [undefined, null, 5, {}, []]) {
   ok(validators.notContains(value, 'a'), 'notContains not a string');
   no(validators.len(value, 1), 'len not a string');
 }
+// objects without a usable toString throw when converted to a string
+for (const value of [JSON.parse('{"toString":1,"valueOf":1}'), ['5'], undefined, null]) {
+  for (const name of ['isIP', 'isIPv4', 'isIPv6', 'isIPNet', 'isNumber', 'isHex', 'isInt', 'isDate', 'isAfter', 'isBefore']) {
+    no(validators[name](value), `${name} not a scalar`);
+  }
+  for (const name of ['min', 'max', 'isDivisibleBy']) {
+    no(validators[name](value, 5), `${name} not a scalar`);
+  }
+  no(validators.regex(value, /./), 'regex not a scalar');
+  ok(validators.notRegex(value, /./), 'notRegex not a scalar');
+}
+ok(validators.isInt(5) && validators.isNumber(5) && validators.min(5, 5), 'numbers are valid');
+ok(validators.isDate(new Date()), 'isDate accepts a Date');
+no(validators.isAfter('2026-01-01', new Date('invalid')), 'isAfter with an invalid Date');
 no(validators.len(undefined, 0), 'len of a missing value');
 ok(validators.contains(['a', 'b'], 'b'), 'contains works on arrays');
 ok(validators.len(['a', 'b'], 2, 2), 'len works on arrays');

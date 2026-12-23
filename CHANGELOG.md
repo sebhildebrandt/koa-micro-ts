@@ -7,9 +7,12 @@ Releases before 5.0.0 are described in the [README](README.md).
 
 ### Fixed
 
-- Validators no longer throw for values that are not a string (e.g. a missing
-  request field): checks such as `isUrl`, `isAlpha`, `isUUID` or `len` fail,
-  `sanitize` and the `strip` functions return an empty string.
+- Validators no longer throw for values of the wrong type (e.g. a missing
+  request field or an object): checks such as `isUrl`, `isInt`, `isUUID` or
+  `len` fail, `sanitize` and the `strip` functions return an empty string.
+- `isInt`, `isHex`, `isNumber`, `min`, `max`, `isDate`, `isAfter`, `isBefore`
+  and `regex` reject arrays such as `['5']`; before, they were converted to a
+  string. `regex` also rejects `undefined`, `null` and booleans.
 - `validators.isDivisibleBy()` returns `false` for values that are not a number
   and for the divisor `0`.
 - `validators.min()`, `max()` and `isDivisibleBy()` read hex values correctly;
