@@ -3,6 +3,13 @@
 All notable changes to this project are documented in this file.
 Releases before 5.0.0 are described in the [README](README.md).
 
+## [Unreleased]
+
+### Fixed
+
+- `validators.isUrl()` returns `false` for values that are not a string instead
+  of throwing.
+
 ## [7.2.0] - 2026-12-23
 
 ### Changed

@@ -16,6 +16,9 @@ ok(validators.isUrl('localhost'), 'url localhost');
 no(validators.isUrl('not a url'), 'url with space');
 ok(validators.isUrl('http://foo-bar.example.co.uk:8080/x'), 'url with hyphen, subdomains, port');
 no(validators.isUrl('http://a--b.com'), 'url double hyphen');
+for (const value of [undefined, null, 5, {}, ['http://example.com']]) {
+  assert.equal(validators.isUrl(value), false, 'url not a string');
+}
 {
   // ReDoS guard: the hostname pattern must not backtrack exponentially
   const start = Date.now();
