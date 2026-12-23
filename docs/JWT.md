@@ -10,7 +10,7 @@ In your app you then need toinitialize your JWT function:
 import { join } from 'path';
 
 const jwt = app.jwt({
-  algorithm: 'ES256',
+  algorithm: 'RS256',
   expires: 43200, // in seconds. Default: 12h
   privateKey: join(__dirname, '/rs256.priv'),
   publicKey: join(__dirname, '/rs256.pub')
@@ -67,7 +67,7 @@ This pickes up the previous generated `jwt` in when creating the routes. **ATTEN
 
 ```
 const config: any = {
-  algorithm: 'ES256',
+  algorithm: 'RS256',
   expires: 43200, // in seconds. Default: 12h
   privateKey: 'rs256.priv',
   publicKey: 'rs256.pub',
@@ -108,10 +108,19 @@ To restrict routes to tokens with certain scopes (e.g. `users:write`), see
 #### RS256
 
 ```
-openssl ecparam -genkey -name prime256v1 -noout -out rs256.priv
-openssl ec -in rs256.priv -pubout -out rs256.pub
+openssl genrsa -out rs256.priv 2048
+openssl rsa -in rs256.priv -pubout -out rs256.pub
 
 openssl req -x509 -new -key rs256.priv -out rs256.cert -subj "/CN=unused"
+```
+
+#### ES256
+
+```
+openssl ecparam -genkey -name prime256v1 -noout -out es256.priv
+openssl ec -in es256.priv -pubout -out es256.pub
+
+openssl req -x509 -new -key es256.priv -out es256.cert -subj "/CN=unused"
 ```
 
 #### ES512

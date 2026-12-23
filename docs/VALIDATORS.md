@@ -10,12 +10,11 @@
 - `isInt`: string|number ... is integer value or converted value is integer
 - `isDecimal`: string ... string represents a decimal
 - `isDate`: string ... can be converted to date value
-- `isTime`: string ... can be converted to time value
 - `isEmail`: string ... structure seems to be valid email address
 - `isUrl`: string ... structure seems to be valid URL
 - `isIP`: string ... structure seems to be valid IP address
-- `isIP4`: string ... structure seems to be valid IP4 address
-- `isIP6`: string ... structure seems to be valid IP6 address
+- `isIPv4`: string ... structure seems to be valid IP4 address
+- `isIPv6`: string ... structure seems to be valid IP6 address
 - `isUUID`: string, version ... structure seems to be valid UUID address (version can be 3, 'v3', 4, 'v4' or any other number)
 - `isArray`: array ... tests if input is an array
 

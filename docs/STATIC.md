@@ -9,7 +9,7 @@ app.static(path.join(__dirname, '/public'));
 You can also add multiple directories and provide a mount point where the files should be accessable:
 
 ```
-app.static(path.join(__dirname, '/images', { mountpoint: '/images' }));
+app.static(path.join(__dirname, '/images'), { mountPoint: '/images' });
 app.static(path.join(__dirname, '/public'));
 ```
 
