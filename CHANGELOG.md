@@ -5,6 +5,12 @@ Releases before 5.0.0 are described in the [README](README.md).
 
 ## [Unreleased]
 
+### Changed
+
+- `catchErrors()` emits the Koa `error` event for 5xx errors: the stack trace is
+  printed to STDERR (or passed to your `app.on('error')` listener). Before,
+  these errors were lost if logging was not enabled.
+
 ### Fixed
 
 - Validators no longer throw for values of the wrong type (e.g. a missing

@@ -344,6 +344,10 @@ class KoaMicro extends Application {
         message: 'Internal Server Error',
         description: ''
       });
+      // Koa prints the stack trace to STDERR unless the app has its own 'error' listener
+      if (status >= 500) {
+        this.emit('error', error instanceof Error ? error : new Error(`non-error thrown: ${message}`), ctx);
+      }
     }
   };
 

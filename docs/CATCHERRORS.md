@@ -24,5 +24,9 @@ If logging is enabled, this message is also logged as a `logLevel.error` [LOGGER
 For server errors (status 5xx) the response body only contains a generic
 `Internal Server Error` message unless the app runs in development mode
 (`app.development`) or the error explicitly sets `expose: true` (Koa
-convention, e.g. via `ctx.throw`). Full error details are always written to the
-log. Client errors (4xx) are returned unchanged.
+convention, e.g. via `ctx.throw`). Client errors (4xx) are returned unchanged.
+
+Server errors are also emitted as Koa `error` event. Without a listener Koa
+prints the stack trace to STDERR, even if logging is not enabled (except for
+errors with `expose: true`). Use `app.on('error', (err, ctx) => { ... })` to
+handle it yourself or `app.silent = true` to turn the output off.

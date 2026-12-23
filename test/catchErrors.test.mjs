@@ -4,6 +4,8 @@ import { KoaMicro } from '../dist/index.js';
 
 const serve = async (development) => {
   const app = new KoaMicro();
+  app.errors = [];
+  app.on('error', (err) => { app.errors.push(err); });
   app.development = development;
   app.catchErrors();
   app.use((ctx) => {
@@ -28,6 +30,8 @@ const serve = async (development) => {
     const bad = await fetch(`${base}/bad`);
     assert.equal(bad.status, 400, '400 status');
     assert.equal((await bad.json()).message, 'name missing', '4xx message exposed');
+    assert.deepEqual(app.errors.map((e) => e.message), ['db password wrong'], 'only the 5xx reaches the error event');
+    assert.match(app.errors[0].stack, /catchErrors\.test\.mjs/, 'with stack trace');
   } finally {
     await app.close();
   }
@@ -65,6 +69,7 @@ const serve = async (development) => {
 {
   // rejections without a value still get the JSON error body
   const app = new KoaMicro();
+  app.silent = true;
   app.catchErrors();
   app.use((ctx) => Promise.reject(ctx.path === '/null' ? null : undefined));
   const { port } = (await app.start(0, '127.0.0.1')).address();
