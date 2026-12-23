@@ -43,4 +43,23 @@ const serve = async (development) => {
   }
 }
 
+{
+  // JSON parse errors quote the request body: it must not create extra log lines
+  const app = new KoaMicro();
+  const lines = [];
+  app.log.error = (msg) => { lines.push(msg); };
+  app.catchErrors();
+  app.bodyParser({});
+  const { port } = (await app.start(0, '127.0.0.1')).address();
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '[x\nfake \u001b[31m' });
+    assert.equal(res.status, 400, 'invalid JSON is a 400');
+    assert.equal(lines.length, 1, 'one log call');
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: control chars are matched on purpose
+    assert.ok(!/[\u0000-\u001f]/.test(lines[0]), 'no control characters in the log line');
+  } finally {
+    await app.close();
+  }
+}
+
 console.log('catchErrors: passed');

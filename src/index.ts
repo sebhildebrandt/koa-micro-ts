@@ -34,6 +34,9 @@ import { type iLogOptions, Logger, LogLevels } from './log';
 import { serve } from './static';
 import validators from './validators';
 
+// strip control chars (CRLF, ANSI escapes) to prevent log forging
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control chars are matched on purpose
+const stripControlChars = (value: unknown) => String(value).replace(/[\u0000-\u001f\u007f]/g, '');
 
 class KoaMicro extends Application {
 
@@ -312,7 +315,7 @@ class KoaMicro extends Application {
       const description = err.description || '';
 
       const rid = ctx.state?.requestId ? `, Request-Id: ${ctx.state.requestId}` : '';
-      this.log.error(`Status: ${status}, Code: ${code}, Message: ${message}, Description: ${description}${rid}`);
+      this.log.error(stripControlChars(`Status: ${status}, Code: ${code}, Message: ${message}, Description: ${description}${rid}`));
       // never leak internal error details on 5xx in production (Koa `err.expose` convention)
       const expose = this.development || err.expose === true || status < 500;
       ctx.status = status;
@@ -351,9 +354,7 @@ class KoaMicro extends Application {
         ? ctx[Symbol.for('request-received.startTime')].getTime()
         : Date.now();
 
-      // strip control chars (CRLF, ANSI escapes) to prevent log forging
-      // biome-ignore lint/suspicious/noControlCharactersInRegex: control chars are matched on purpose
-      const url = String(ctx.originalUrl).replace(/[\u0000-\u001f\u007f]/g, '');
+      const url = stripControlChars(ctx.originalUrl);
 
       const rid = ctx.state?.requestId ? ` [${ctx.state.requestId}]` : '';
 
