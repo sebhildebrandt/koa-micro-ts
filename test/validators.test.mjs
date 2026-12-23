@@ -67,6 +67,19 @@ no(validators.notEmpty('   '), 'notEmpty whitespace');
 ok(validators.min('5', 3), 'min');
 no(validators.min('2', 3), 'min below');
 ok(validators.max('5', 10), 'max');
+for (const s of ['abc', '20abc', '', undefined]) {
+  no(validators.min(s, 3), `min invalid: ${s}`);
+  no(validators.max(s, 30), `max invalid: ${s}`);
+  no(validators.isInt(s), `isInt invalid: ${s}`);
+}
+ok(validators.isInt(42), 'isInt accepts numbers');
+ok(validators.isInt('-7'), 'isInt negative');
+ok(validators.isAfter('2024-01-02', '2024-01-01'), 'isAfter');
+no(validators.isAfter('2024-01-01', '2024-01-01'), 'isAfter same date');
+ok(validators.isBefore('1970-01-01', '2024-01-01'), 'isBefore epoch');
+no(validators.isAfter('1970-01-01', '2024-01-01'), 'isAfter epoch');
+no(validators.isAfter('garbage'), 'isAfter invalid date');
+no(validators.isBefore('garbage', '2024-01-01'), 'isBefore invalid date');
 
 // credit card (Luhn)
 ok(validators.isCreditCard('4111111111111111'), 'valid visa test number');

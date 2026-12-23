@@ -103,13 +103,7 @@ const validator = {
     return str.match(/^[A-Z0-9]+$/);
   },
   isInt(str: string) {
-    const floatVal = parseFloat(str);
-    const intVal = parseInt(str, 10);
-    if (!isNaN(intVal) && (floatVal === intVal)) {
-      return true;
-    } else {
-      return false;
-    }
+    return /^[+-]?\d+$/.test(str);
   },
   isDecimal(str: string) {
     return str !== '' && str.match(/^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
@@ -169,13 +163,13 @@ const validator = {
     date = date || new Date();
     const origDate = Date.parse(str);
     const compDate = (date instanceof Date) ? Date.parse(date.toISOString()) : Date.parse(date);
-    return !(origDate && compDate && origDate <= compDate);
+    return origDate > compDate;
   },
   isBefore(str: string, date: Date | string) {
     date = date || new Date();
     const origDate = Date.parse(str);
     const compDate = (date instanceof Date) ? Date.parse(date.toISOString()) : Date.parse(date);
-    return !(origDate && compDate && origDate >= compDate);
+    return origDate < compDate;
   },
   // isIn(str, options) {
   //   let validOptions = options && typeof options.indexOf === 'function';
@@ -186,12 +180,10 @@ const validator = {
   //   return validOptions && options.indexOf(str) === -1;
   // },
   min(str: string, val: number) {
-    const num = parseFloat(str);
-    return isNaN(num) || num >= val;
+    return validator.isNumber(str) && parseFloat(str) >= val;
   },
   max(str: string, val: number) {
-    const num = parseFloat(str);
-    return isNaN(num) || num <= val;
+    return validator.isNumber(str) && parseFloat(str) <= val;
   },
   isArray(str: string) {
     return typeof str === 'object' && Object.prototype.toString.call(str) === '[object Array]';
