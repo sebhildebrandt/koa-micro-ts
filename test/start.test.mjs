@@ -20,4 +20,23 @@ await a.close();
 assert.equal(server.listening, false, 'close resolves after the server stopped');
 await new KoaMicro().close();
 
+// restart after close(), closing twice is fine
+const d = new KoaMicro();
+d.health();
+d.ready = true;
+const handlers = process.listenerCount('SIGHUP');
+d.gracefulShutdown({ signals: 'SIGHUP', forceExit: false });
+await d.start(0, '127.0.0.1');
+await d.close();
+await d.close();
+const restarted = await d.start(0, '127.0.0.1');
+assert.equal((await fetch(`http://127.0.0.1:${restarted.address().port}/ready`)).status, 200, 'serves again after a restart');
+assert.equal(process.listenerCount('SIGHUP') - handlers, 1, 'only the running server handles signals');
+process.emit('SIGHUP', 'SIGHUP');
+await new Promise((resolve) => { restarted.once('close', resolve); });
+await d.start(0, '127.0.0.1');
+d.ready = true;
+assert.equal((await fetch(`http://127.0.0.1:${d.server.address().port}/ready`)).status, 200, 'ready again after shutdown and restart');
+await d.close();
+
 console.log('start/close: passed');

@@ -59,6 +59,7 @@ class KoaMicro extends Application {
   private shutdownOptions?: ShutdownOptions;
   private shuttingDown = false;
   private wiredServer?: Server;
+  private removeSignalHandlers?: () => void;
 
   gracefulShutdown = (options: ShutdownOptions = {}) => {
     if (this.wiredServer) {
@@ -71,8 +72,12 @@ class KoaMicro extends Application {
 
   private wireShutdown() {
     const options = this.shutdownOptions;
-    if (!this.server || !options || this.wiredServer) { return; }
+    if (!this.server || !options || this.wiredServer === this.server) { return; }
+    // after a restart the handlers of the closed server would exit the process before the new one has drained
+    this.removeSignalHandlers?.();
     this.wiredServer = this.server;
+    const signals = (options.signals ?? 'SIGINT SIGTERM').split(' ').filter(Boolean);
+    const existing = signals.map((signal) => process.listeners(signal as NodeJS.Signals));
     gracefulShutdown(this.server, {
       ...options,
       preShutdown: async (signal?: string) => {
@@ -90,6 +95,10 @@ class KoaMicro extends Application {
         }
       }
     });
+    const added = signals.map((signal, i) => process.listeners(signal as NodeJS.Signals).filter((l) => !existing[i].includes(l)));
+    this.removeSignalHandlers = () => {
+      signals.forEach((signal, i) => { added[i].forEach((l) => { process.off(signal, l); }); });
+    };
   }
 
   static = (filePath: string, opts?: StaticServeOptions) => {
@@ -225,7 +234,7 @@ class KoaMicro extends Application {
   };
 
   start = async (port = 3000, host?: string): Promise<Server> => {
-    if (this.server) { throw new Error('start: server is already running'); }
+    if (this.server?.listening) { throw new Error('start: server is already running'); }
     // if APIDox is enabled, add route
     if (this.apiDoc) {
       const router = new Router();
@@ -277,6 +286,7 @@ class KoaMicro extends Application {
       });
     });
     this.server = server;
+    this.shuttingDown = false;
     this.wireShutdown();
     return server;
   };
@@ -433,7 +443,7 @@ class KoaMicro extends Application {
   }
   close(): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (!this.server) { resolve(); return; }
+      if (!this.server?.listening) { resolve(); return; }
       this.server.close((err) => { if (err) { reject(err); } else { resolve(); } });
     });
   }
