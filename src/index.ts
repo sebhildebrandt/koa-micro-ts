@@ -382,10 +382,10 @@ class KoaMicro extends Application {
         .some((p) => ctx.path === p || ctx.path === `${p}/`);
       if (isDocPage) { return next(); }
       if (!ctx.headers || typeof ctx.headers.accept !== 'string') { return next(); }
-      const parsedUrl = ctx.url;
+      const path = ctx.path;
       if (ctx.headers.accept.indexOf('application/json') >= 0) { return next(); }
       if (ctx.headers.accept.indexOf('text/html') === -1 && ctx.headers.accept.indexOf('*/*') === -1) { return next(); }
-      if (parsedUrl.indexOf('.') !== -1) { return next(); }
+      if (path.indexOf('.') !== -1) { return next(); }
 
       let ignore: any;
       if (options?.ignore && typeof options.ignore === 'string') {
@@ -396,7 +396,7 @@ class KoaMicro extends Application {
       if (ignore?.length) {
         let found = false;
         ignore.forEach((item: string) => {
-          if (parsedUrl.indexOf(item) !== -1) {
+          if (path.indexOf(item) !== -1) {
             found = true;
           }
         });

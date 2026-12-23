@@ -24,6 +24,7 @@ const isSpa = async (path) => (await get(path)).body === '<html>spa</html>';
 
 try {
   assert.ok(await isSpa('/users/42'), 'client route gets index.html');
+  assert.ok(await isSpa('/users?mail=a@b.de&next=/api/x'), 'query string does not affect the fallback');
   assert.equal((await get('/api/users')).status, 404, 'ignored path is passed on');
   assert.equal((await get('/missing.js')).status, 404, 'missing file is passed on');
   assert.equal((await get('/users', { headers: { accept: 'application/json' } })).status, 404, 'JSON request is passed on');
