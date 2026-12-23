@@ -23,6 +23,7 @@ const tests = [
   './requestId.test.mjs',
   './validate.test.mjs',
   './apiDoc.test.mjs',
+  './docsAndHealth.test.mjs',
   './openApi.test.mjs',
   './scopes.test.mjs',
   './swaggerUi.test.mjs',
