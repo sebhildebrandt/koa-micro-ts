@@ -332,6 +332,8 @@ class KoaMicro extends Application {
       // never leak internal error details on 5xx in production (Koa `err.expose` convention)
       const expose = this.development || err.expose === true || status < 500;
       ctx.status = status;
+      // same as Koa's default error handler, e.g. Retry-After
+      if (typeof err.headers === 'object' && err.headers !== null) { ctx.set(err.headers); }
       ctx.type = 'application/json';
       ctx.body = JSON.stringify(expose ? {
         status,

@@ -10,7 +10,7 @@ const serve = async (development) => {
   app.catchErrors();
   app.use((ctx) => {
     if (ctx.path === '/bad') {
-      ctx.throw(400, 'name missing');
+      ctx.throw(400, 'name missing', { headers: { 'Retry-After': '5' } });
     }
     throw new Error('db password wrong');
   });
@@ -29,6 +29,8 @@ const serve = async (development) => {
 
     const bad = await fetch(`${base}/bad`);
     assert.equal(bad.status, 400, '400 status');
+    assert.equal(bad.headers.get('retry-after'), '5', 'headers of the error are kept');
+    assert.match(bad.headers.get('content-type'), /application\/json/, 'still JSON');
     assert.equal((await bad.json()).message, 'name missing', '4xx message exposed');
     assert.deepEqual(app.errors.map((e) => e.message), ['db password wrong'], 'only the 5xx reaches the error event');
     assert.match(app.errors[0].stack, /catchErrors\.test\.mjs/, 'with stack trace');

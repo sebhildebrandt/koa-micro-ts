@@ -26,6 +26,8 @@ Releases before 5.0.0 are described in the [README](README.md).
   before, `max('0xFFFF', 100)` passed.
 - `--development=false`, `--dev false` and `DEVELOPMENT=false` (also `0`) turn the
   development mode off; before, any value turned it on.
+- `catchErrors()` keeps the headers of an error, e.g.
+  `ctx.throw(429, 'slow down', { headers: { 'Retry-After': '5' } })`.
 
 ## [7.2.0] - 2026-12-23
 
