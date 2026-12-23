@@ -117,4 +117,20 @@ assert.equal(validators.stripTags('<scr<b>ipt>x'), 'x', 'stripTags nested fragme
 assert.equal(validators.sanitize('a";b\\c'), 'abc', 'sanitize removes unsafe chars');
 assert.equal(validators.sanitize('a..b'), 'ab', 'sanitize removes path traversal');
 
+// values that are not a string must not throw
+for (const value of [undefined, null, 5, {}, []]) {
+  for (const name of ['isEmail', 'isUrl', 'isPath', 'isAlpha', 'isAlphanumeric', 'isAlphanumericExt', 'isUsername', 'isPassword', 'isPasswordExt', 'isNumeric', 'isLowercase', 'isUppercase', 'isDecimal', 'isUUID', 'isCreditCard', 'notEmpty']) {
+    no(validators[name](value), `${name} not a string`);
+  }
+  for (const name of ['strip', 'stripTags', 'stripScripts', 'stripAll', 'sanitize']) {
+    assert.equal(validators[name](value), '', `${name} not a string`);
+  }
+  no(validators.contains(value, 'a'), 'contains not a string');
+  ok(validators.notContains(value, 'a'), 'notContains not a string');
+  no(validators.len(value, 1), 'len not a string');
+}
+no(validators.len(undefined, 0), 'len of a missing value');
+ok(validators.contains(['a', 'b'], 'b'), 'contains works on arrays');
+ok(validators.len(['a', 'b'], 2, 2), 'len works on arrays');
+
 console.log('validators: passed');

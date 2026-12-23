@@ -1,7 +1,11 @@
 import { isIP } from 'node:net';
 
+const isString = (value: unknown): value is string => typeof value === 'string';
+const match = (str: string, pattern: RegExp) => {
+  return isString(str) ? str.match(pattern) : null;
+};
 const strip = (str: string) => {
-  return str ? str.trim() : '';
+  return isString(str) ? str.trim() : '';
 };
 // one pass can reassemble a tag from nested fragments (<scr<script></script>ipt>); deeper nesting is hostile, drop all brackets
 const untilStable = (str: string, fn: (s: string) => string) => {
@@ -17,7 +21,7 @@ const untilStable = (str: string, fn: (s: string) => string) => {
 /** Not an XSS filter: use context-aware output encoding for HTML output. */
 const stripTags = (str: string) => {
   // lookahead + backreference makes each attribute token atomic (no exponential backtracking)
-  return str ? untilStable(str, (s) => s.replace(/<\w+(?:\s(?:(?=("[^"]*"|'[^']*'|[^<>]))\1)*)?\/?>|<\/\w+>/gi, '')) : '';
+  return isString(str) ? untilStable(str, (s) => s.replace(/<\w+(?:\s(?:(?=("[^"]*"|'[^']*'|[^<>]))\1)*)?\/?>|<\/\w+>/gi, '')) : '';
 };
 // index scan instead of one regex: unclosed <script> tags would make a lazy match quadratic
 const removeScripts = (str: string) => {
@@ -39,20 +43,20 @@ const removeScripts = (str: string) => {
 };
 /** Not an XSS filter: use context-aware output encoding for HTML output. */
 const stripScripts = (str: string) => {
-  return str ? untilStable(str, removeScripts) : '';
+  return isString(str) ? untilStable(str, removeScripts) : '';
 };
 
 const validator = {
   isEmail(str: string) {
-    if (!str || str.length > 254) { return null; }
+    if (!isString(str) || str.length > 254) { return null; }
     return str.match(/^(?:[\w!#$%&'*+\-/=?^`{|}~]+\.)*[\w!#$%&'*+\-/=?^`{|}~]+@(?:(?:(?:[a-zA-Z0-9](?:[a-zA-Z0-9-](?!\.)){0,61}[a-zA-Z0-9]?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-](?!$)){0,61}[a-zA-Z0-9]?)|(?:\[(?:(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\.){3}(?:[01]?\d{1,2}|2[0-4]\d|25[0-5])\]))$/);
   },
   isUrl(str: string) {
     // A modified version of the validator from @diegoperini / https://gist.github.com/729294
-    return typeof str === 'string' && str.length < 2083 && str.match(/^(?!mailto:)(?:(?:https?|ftp):\/\/)?(?:\S+(?::\S*)?@)?(?:(?:(?:[1-9]\d?|1\d\d|2[01]\d|22[0-3])(?:\.(?:1?\d{1,2}|2[0-4]\d|25[0-5])){2}(?:\.(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-4]))|(?:[a-z\u00a1-\uffff0-9]+(?:-[a-z\u00a1-\uffff0-9]+)*)(?:\.[a-z\u00a1-\uffff0-9]+(?:-[a-z\u00a1-\uffff0-9]+)*)*(?:\.(?:[a-z\u00a1-\uffff]{2,})))|localhost)(?::\d{2,5})?(?:\/[^\s]*)?$/i);
+    return isString(str) && str.length < 2083 && str.match(/^(?!mailto:)(?:(?:https?|ftp):\/\/)?(?:\S+(?::\S*)?@)?(?:(?:(?:[1-9]\d?|1\d\d|2[01]\d|22[0-3])(?:\.(?:1?\d{1,2}|2[0-4]\d|25[0-5])){2}(?:\.(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-4]))|(?:[a-z\u00a1-\uffff0-9]+(?:-[a-z\u00a1-\uffff0-9]+)*)(?:\.[a-z\u00a1-\uffff0-9]+(?:-[a-z\u00a1-\uffff0-9]+)*)*(?:\.(?:[a-z\u00a1-\uffff]{2,})))|localhost)(?::\d{2,5})?(?:\/[^\s]*)?$/i);
   },
   isPath(str: string) {
-    return str.length < 2083 && str.match(/^(?::\d{2,5})?(?:\/[^\s]*)?$/i);
+    return isString(str) && str.length < 2083 && str.match(/^(?::\d{2,5})?(?:\/[^\s]*)?$/i);
   },
   isIP(str: string) {
     return isIP(str);
@@ -67,27 +71,27 @@ const validator = {
     return validator.isIP(str) !== 0;
   },
   isAlpha(str: string) {
-    return str.match(/^[a-zA-Z]+$/);
+    return match(str, /^[a-zA-Z]+$/);
   },
   isAlphanumeric(str: string) {
-    return str.match(/^[a-zA-Z0-9]+$/);
+    return match(str, /^[a-zA-Z0-9]+$/);
   },
   isAlphanumericExt(str: string) {
-    return str.match(/^[a-zA-Z0-9_-]+$/);
+    return match(str, /^[a-zA-Z0-9_-]+$/);
   },
   isUsername(str: string) {
-    const m = str.match(/\S{2,30}$/);
+    const m = match(str, /\S{2,30}$/);
     return m && m.index === 0;
   },
   /** @deprecated too restrictive for real passwords (no special chars, max 30) - use a length check instead */
   isPassword(str: string) {
-    return str.match(/^[a-zA-Z0-9_-]{3,30}$/);
+    return match(str, /^[a-zA-Z0-9_-]{3,30}$/);
   },
   isPasswordExt(str: string) {
-    return str.match(/^(?=.*[A-Z])(?=.*[!@#$&*_-])(?=.*[0-9]).{8,20}$/);
+    return match(str, /^(?=.*[A-Z])(?=.*[!@#$&*_-])(?=.*[0-9]).{8,20}$/);
   },
   isNumeric(str: string) {
-    return str.match(/^-?[0-9]+$/);
+    return match(str, /^-?[0-9]+$/);
   },
   isNumber(n: any) {
     return !isNaN(parseFloat(n)) && isFinite(n);
@@ -97,16 +101,16 @@ const validator = {
     return (re.test(str));
   },
   isLowercase(str: string) {
-    return str.match(/^[a-z0-9]+$/);
+    return match(str, /^[a-z0-9]+$/);
   },
   isUppercase(str: string) {
-    return str.match(/^[A-Z0-9]+$/);
+    return match(str, /^[A-Z0-9]+$/);
   },
   isInt(str: string) {
     return /^[+-]?\d+$/.test(str);
   },
   isDecimal(str: string) {
-    return str !== '' && str.match(/^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
+    return str !== '' && match(str, /^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
   },
   isDivisibleBy(str: string, n: number) {
     return !(parseFloat(str) % n);
@@ -118,13 +122,13 @@ const validator = {
     return str === '';
   },
   notEmpty(str: string) {
-    return !str.match(/^[\s\t\r\n]*$/);
+    return isString(str) && !str.match(/^[\s\t\r\n]*$/);
   },
   equals(a: any, b: any) {
     return a === b;
   },
   contains(str: string, elem: string) {
-    return str.indexOf(elem) >= 0;
+    return (isString(str) || Array.isArray(str)) && str.indexOf(elem) >= 0;
   },
   notContains(str: string, elem: string) {
     return !validator.contains(str, elem);
@@ -141,7 +145,7 @@ const validator = {
     return !validator.regex(str, pattern, modifiers);
   },
   len(str: string, min: number, max?: number) {
-    return str.length >= min && (max === undefined || str.length <= max);
+    return str?.length >= min && (max === undefined || str.length <= max);
   },
   // Thanks to github.com/sreuter for the idea.
   isUUID(str: string, version: string | number) {
@@ -153,7 +157,7 @@ const validator = {
     } else {
       pattern = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;
     }
-    return str.match(pattern);
+    return match(str, pattern);
   },
   isDate(str: string) {
     const intDate = Date.parse(str);
@@ -190,6 +194,7 @@ const validator = {
   },
   // Will work against Visa, MasterCard, American Express, Discover, Diners Club, and JCB card numbering formats
   isCreditCard(str: string) {
+    if (!isString(str)) { return null; }
     // remove all dashes, spaces, etc.
     const sanitized = str.replace(/[^0-9]+/g, '');
     if (sanitized.match(/^(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|6(?:011|5[0-9][0-9])[0-9]{12}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|(?:2131|1800|35\d{3})\d{11})$/) === null) {
@@ -234,6 +239,7 @@ const validator = {
    * queries, context-aware output encoding and real path validation instead.
    */
   sanitize(str: string) {
+    if (!isString(str)) { return ''; }
     str = str.replace(/[<>";\\]/g, '');
     str = str.replace(/\.\./g, '');
     return str.trim();

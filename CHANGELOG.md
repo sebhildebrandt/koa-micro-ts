@@ -7,8 +7,9 @@ Releases before 5.0.0 are described in the [README](README.md).
 
 ### Fixed
 
-- `validators.isUrl()` returns `false` for values that are not a string instead
-  of throwing.
+- Validators no longer throw for values that are not a string (e.g. a missing
+  request field): checks such as `isUrl`, `isAlpha`, `isUUID` or `len` fail,
+  `sanitize` and the `strip` functions return an empty string.
 
 ## [7.2.0] - 2026-12-23
 
