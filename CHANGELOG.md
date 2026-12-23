@@ -37,6 +37,7 @@ Releases before 5.0.0 are described in the [README](README.md).
 - `scopeClaim` supports claim names that contain dots, e.g.
   `https://example.com/roles`.
 - `validators.isDecimal()` rejects values without a digit such as `.` or `e5`.
+- The OpenAPI document contains the examples of the health and stats endpoints.
 
 ## [7.2.0] - 2026-12-23
 

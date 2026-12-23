@@ -293,7 +293,7 @@ const healthDocObj = (healthPath: string, livePath: string) => {
         params: [],
         bodyParams: [],
         success: [],
-        successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "liveness"\n       "status": "up"\n     }`,
+        successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "liveness",\n       "status": "up",\n       "resultcode": 200\n     }`,
         error: "Server is not live, cannot reply to calls",
         errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable`,
       },
@@ -304,9 +304,9 @@ const healthDocObj = (healthPath: string, livePath: string) => {
         params: [],
         bodyParams: [],
         success: [],
-        successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "readyness"\n       "status": "ready"\n     }`,
+        successExample: `Success Response:\n     HTTP/1.1 200 OK\n     {\n       "check": "readyness",\n       "status": "ready",\n       "resultcode": 200\n     }`,
         error: "Server is live but not yet ready",
-        errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable\n     {\n       "check": "readyness"\n       "status": "not ready"\n     }`,
+        errorExample: `Error-Response:\n     HTTP/1.1 503 Service unavailable\n     {\n       "check": "readyness",\n       "status": "not ready",\n       "resultcode": 503\n     }`,
       },
     ],
   };
@@ -328,20 +328,18 @@ const statsDocObj = (statsPath: string) => {
           `     {\n` +
           `       "message": "Request statistics",\n` +
           `       "stats": {\n` +
-          `       "totalRequests": 7,\n` +
-          `       "statusCounts": {\n` +
-          `         "2xx": 4,\n` +
-          `         "4xx": 3\n` +
-          `       },\n` +
-          `       "pathCounts": {\n` +
-          `         "/": 1,\n` +
-          `         "/...": 1,\n` +
-          `         ...,\n` +
-          `         "/stats": 1\n` +
-          `       },\n` +
-          `       "lastRequestTime": "20XX-01-01T20:54:19.373Z",\n` +
-          `       "responseTimes": [5, 1, 0, 7, 7, 6, 0],\n` +
-          `       "avgResponseTime": 3.7142857142857144\n` +
+          `         "totalRequests": 7,\n` +
+          `         "statusCounts": {\n` +
+          `           "2xx": 4,\n` +
+          `           "4xx": 3\n` +
+          `         },\n` +
+          `         "pathCounts": {\n` +
+          `           "/": 6,\n` +
+          `           "/stats": 1\n` +
+          `         },\n` +
+          `         "lastRequestTime": "2026-01-01T20:54:19.373Z",\n` +
+          `         "responseTimes": [5, 1, 0, 7, 7, 6, 2],\n` +
+          `         "avgResponseTime": 4\n` +
           `       }\n` +
           `     }`,
         error: "No stats available",
