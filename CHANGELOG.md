@@ -12,6 +12,8 @@ Releases before 5.0.0 are described in the [README](README.md).
   `sanitize` and the `strip` functions return an empty string.
 - `validators.isDivisibleBy()` returns `false` for values that are not a number
   and for the divisor `0`.
+- `validators.min()`, `max()` and `isDivisibleBy()` read hex values correctly;
+  before, `max('0xFFFF', 100)` passed.
 
 ## [7.2.0] - 2026-12-23
 

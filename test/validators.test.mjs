@@ -126,6 +126,10 @@ for (const value of ['abc', '9abc', '', undefined, null]) {
 }
 no(validators.isDivisibleBy('9', 0), 'not divisible by zero');
 
+no(validators.max('0xFFFF', 100), 'max reads hex');
+ok(validators.min('0x10', 5), 'min reads hex');
+no(validators.isDivisibleBy('0x10', 3), 'divisible reads hex');
+
 // values that are not a string must not throw
 for (const value of [undefined, null, 5, {}, []]) {
   for (const name of ['isEmail', 'isUrl', 'isPath', 'isAlpha', 'isAlphanumeric', 'isAlphanumericExt', 'isUsername', 'isPassword', 'isPasswordExt', 'isNumeric', 'isLowercase', 'isUppercase', 'isDecimal', 'isUUID', 'isCreditCard', 'notEmpty']) {

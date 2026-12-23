@@ -113,7 +113,7 @@ const validator = {
     return str !== '' && match(str, /^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
   },
   isDivisibleBy(str: string, n: number) {
-    return validator.isNumber(str) && parseFloat(str) % n === 0;
+    return validator.isNumber(str) && Number(str) % n === 0;
   },
   notNull(str: string) {
     return str !== '';
@@ -184,10 +184,10 @@ const validator = {
   //   return validOptions && options.indexOf(str) === -1;
   // },
   min(str: string, val: number) {
-    return validator.isNumber(str) && parseFloat(str) >= val;
+    return validator.isNumber(str) && Number(str) >= val;
   },
   max(str: string, val: number) {
-    return validator.isNumber(str) && parseFloat(str) <= val;
+    return validator.isNumber(str) && Number(str) <= val;
   },
   isArray(str: string) {
     return typeof str === 'object' && Object.prototype.toString.call(str) === '[object Array]';
