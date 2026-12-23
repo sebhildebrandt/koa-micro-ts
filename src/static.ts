@@ -16,9 +16,9 @@ import type { StaticServeOptions } from "./app.interface";
 const send = require("koa-send");
 
 function serve(root: string, opts?: StaticServeOptions) {
-  opts = opts ?? {};
+  // copy: the caller may reuse the same options for another directory
+  opts = { ...opts, root: resolve(root) };
   if (opts.index !== false) { opts.index = opts.index ?? 'index.html'; }
-  opts.root = resolve(root);
 
   return async function serve(ctx: any, next: any) {
     let servePath = ctx.path;
