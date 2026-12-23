@@ -10,6 +10,8 @@ Releases before 5.0.0 are described in the [README](README.md).
 - `catchErrors()` emits the Koa `error` event for 5xx errors: the stack trace is
   printed to STDERR (or passed to your `app.on('error')` listener). Before,
   these errors were lost if logging was not enabled.
+- `parseArgs()` converts a value to a number only if nothing gets lost: `01234`,
+  `0x10`, `1.10`, `1e3` and very long ids stay strings.
 
 ### Fixed
 
@@ -28,6 +30,7 @@ Releases before 5.0.0 are described in the [README](README.md).
   development mode off; before, any value turned it on.
 - `catchErrors()` keeps the headers of an error, e.g.
   `ctx.throw(429, 'slow down', { headers: { 'Retry-After': '5' } })`.
+- `parseArgs()` no longer cuts off `key=value` at a second `=`.
 
 ## [7.2.0] - 2026-12-23
 

@@ -27,6 +27,12 @@ export default (alias?: Record<string, string>): Args => {
     return !isNaN(parseFloat(n)) && isFinite(n);
   }
 
+  // convert only if nothing gets lost: 01234, 0x10, 1.10 or long ids stay text
+  function toValue(value: string) {
+    const num = Number(value);
+    return Number.isFinite(num) && String(num) === value ? num : value;
+  }
+
   const args = process.argv.slice(2);
 
   const result: Args = {};
@@ -38,12 +44,11 @@ export default (alias?: Record<string, string>): Args => {
       const nextIsValue = !!next && (!next.startsWith('-') || isNumeric(next));
       if (val.startsWith('--') && val.length > 2 && val.indexOf('=') > 2) {
         const eq = val.indexOf('=');
-        const value = val.substring(eq + 1);
-        result[val.substring(2, Math.min(eq, 100))] = isNumeric(value) ? parseFloat(value) : value;
+        result[val.substring(2, Math.min(eq, 100))] = toValue(val.substring(eq + 1));
       } else if (val.startsWith('--') && val.length > 2) {
         const param = val.substring(2, 100);
         if (nextIsValue && next.trim() !== '=') {
-          result[param] = isNumeric(args[index + 1]) ? parseFloat(args[index + 1]) : args[index + 1];
+          result[param] = toValue(next);
           current++;
         } else {
           result[param] = true;
@@ -61,15 +66,13 @@ export default (alias?: Record<string, string>): Args => {
           if (alias[part]) {
             part = alias[part];
           }
-          result[part] = isNumeric(args[index + 1]) ? parseFloat(args[index + 1]) : args[index + 1];
+          result[part] = toValue(next);
           current++;
         }
       } else if (val.indexOf('=') >= 1) {
-        const parts: string[] = val.split('=');
-        if (alias[parts[0]]) {
-          parts[0] = alias[parts[0]];
-        }
-        result[parts[0]] = isNumeric(parts[1]) ? parseFloat(parts[1]) : parts[1];
+        const eq = val.indexOf('=');
+        const key = val.substring(0, eq);
+        result[alias[key] || key] = toValue(val.substring(eq + 1));
       } else {
         if (alias[val]) {
           val = alias[val];

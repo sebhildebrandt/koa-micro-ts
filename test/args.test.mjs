@@ -21,6 +21,14 @@ assert.deepEqual(parse(['-v', '--verbose']), { v: true, verbose: true }, 'flags'
 assert.deepEqual(parse(['-p', '8080'], { p: 'port' }), { port: 8080 }, 'alias with value');
 assert.deepEqual(parse(['-p', '-1'], { p: 'port' }), { port: -1 }, 'alias with negative value');
 assert.deepEqual(parse(['key=val']), { key: 'val' }, 'bare key=value');
+assert.deepEqual(parse(['url=http://x?a=1&b=2']), { url: 'http://x?a=1&b=2' }, 'bare key=value splits at the first =');
+assert.deepEqual(parse(['p=80'], { p: 'port' }), { port: 80 }, 'bare key=value with alias');
+for (const text of ['0x10', '01234', '1.10', '1e3', '12345678901234567890', 'Infinity', 'NaN', '']) {
+  assert.deepEqual(parse([`--v=${text}`]), { v: text }, `stays text: ${text}`);
+}
+for (const num of [0, -1, 1.5, 3000]) {
+  assert.deepEqual(parse([`--v=${num}`]), { v: num }, `number: ${num}`);
+}
 
 // development mode exposes error details, so switching it off must work
 const development = (argv, env) => {
