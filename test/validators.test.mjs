@@ -157,6 +157,7 @@ ok(validators.isInt(5) && validators.isNumber(5) && validators.min(5, 5), 'numbe
 ok(validators.isDate(new Date()), 'isDate accepts a Date');
 no(validators.isAfter('2026-01-01', new Date('invalid')), 'isAfter with an invalid Date');
 no(validators.len(undefined, 0), 'len of a missing value');
+no(validators.len({ length: 5 }, 3, 20), 'len of an object with a length field');
 ok(validators.contains(['a', 'b'], 'b'), 'contains works on arrays');
 ok(validators.len(['a', 'b'], 2, 2), 'len works on arrays');
 

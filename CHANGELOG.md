@@ -13,6 +13,7 @@ Releases before 5.0.0 are described in the [README](README.md).
 - `isInt`, `isHex`, `isNumber`, `min`, `max`, `isDate`, `isAfter`, `isBefore`
   and `regex` reject arrays such as `['5']`; before, they were converted to a
   string. `regex` also rejects `undefined`, `null` and booleans.
+- `validators.len()` rejects objects with a `length` field.
 - `validators.isDivisibleBy()` returns `false` for values that are not a number
   and for the divisor `0`.
 - `validators.min()`, `max()` and `isDivisibleBy()` read hex values correctly;

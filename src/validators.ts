@@ -151,7 +151,7 @@ const validator = {
     return !validator.regex(str, pattern, modifiers);
   },
   len(str: string, min: number, max?: number) {
-    return str?.length >= min && (max === undefined || str.length <= max);
+    return (isString(str) || Array.isArray(str)) && str.length >= min && (max === undefined || str.length <= max);
   },
   // Thanks to github.com/sreuter for the idea.
   isUUID(str: string, version: string | number) {
