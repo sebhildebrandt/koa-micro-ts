@@ -1,6 +1,6 @@
 // Log rotation with gzip: fast rotations must not lose lines or crash.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { closeSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -39,6 +39,35 @@ try {
   ext.info('after');
   assert.equal(readFileSync(join(dir, 'ext.log'), 'utf8'), 'after\n', 'new file after external move');
   assert.equal(readFileSync(join(dir, 'ext.log.1'), 'utf8'), 'before\n', 'moved file keeps old lines');
+
+  const { error } = console;
+  const errors = [];
+  console.error = (msg) => { errors.push(msg); };
+  try {
+    // failing rotation: a directory blocks the history file, logging continues in the current file
+    mkdirSync(join(dir, 'blocked.1.log', 'x'), { recursive: true });
+    const blocked = new Logger({ level: LogLevels.all, logTimestamp: false, logType: false, logFileName: 'blocked', logPath: dir, logFileMaxSize: 10, logFileMaxHistory: 1 });
+    for (let i = 0; i < 5; i++) { blocked.info(`line-${i}-long`); }
+    assert.equal(readFileSync(join(dir, 'blocked.log'), 'utf8').split('\n').length - 1, 5, 'no line lost when rotation fails');
+    assert.match(errors[0], /log rotation failed/, 'failed rotation is reported');
+
+    // log directory removed: no throw, no write into a reused file descriptor, recovery once it is back
+    const gone = join(dir, 'gone');
+    const lost = new Logger({ level: LogLevels.all, logTimestamp: false, logType: false, logFileName: 'lost', logPath: gone });
+    rmSync(gone, { recursive: true });
+    lost.logFdChecked = 0;
+    lost.info('one');
+    const fd = openSync(join(dir, 'victim.txt'), 'w');
+    lost.info('two');
+    closeSync(fd);
+    assert.equal(readFileSync(join(dir, 'victim.txt'), 'utf8'), '', 'closed fd is never written to');
+    assert.match(errors.at(-1), /not writable.*two/, 'line goes to stderr instead');
+    mkdirSync(gone);
+    lost.info('three');
+    assert.equal(readFileSync(join(gone, 'lost.log'), 'utf8'), 'three\n', 'logging recovers');
+  } finally {
+    console.error = error;
+  }
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

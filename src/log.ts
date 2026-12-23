@@ -191,7 +191,6 @@ class Logger {
       }
       this.logFileNameFull = join(this.logPath, `${this.logFileName}.log`);
       this.openLogFile();
-      this.logSize = fstatSync(this.logFd as number).size;
     }
   }
 
@@ -199,26 +198,30 @@ class Logger {
   private openLogFile() {
     if (this.logFd !== undefined) {
       closeSync(this.logFd);
+      // never keep a closed fd: the OS may hand the number to another file or socket
+      this.logFd = undefined;
     }
     this.logFd = openSync(this.logFileNameFull, 'a');
-    this.logFdIno = fstatSync(this.logFd).ino;
+    const { ino, size } = fstatSync(this.logFd);
+    this.logFdIno = ino;
+    this.logSize = size;
     this.logFdChecked = Date.now();
   }
 
   private append(msg: string) {
     // reopen at most once per second if the file was moved or deleted externally (e.g. logrotate)
-    if (Date.now() - this.logFdChecked > 1000) {
+    if (this.logFd === undefined || Date.now() - this.logFdChecked > 1000) {
       this.logFdChecked = Date.now();
       let ino = -1;
       try {
         ino = statSync(this.logFileNameFull).ino;
       } catch { }
-      if (ino !== this.logFdIno) {
+      if (this.logFd === undefined || ino !== this.logFdIno) {
         this.openLogFile();
-        this.logSize = 0;
       }
     }
     writeSync(this.logFd as number, msg);
+    this.logSize += Buffer.byteLength(msg);
   }
 
   checkLogRotate() {
@@ -226,16 +229,21 @@ class Logger {
     if (this.logFileMaxSize && this.logSize >= this.logFileMaxSize) {
       closeSync(this.logFd as number);
       this.logFd = undefined;
-      this.rotateFilesSync();
-      if (this.logFileZipHistory) {
-        // zip file
-        const zipFileName = join(this.logPath, `${this.logFileName}.1.log.gz`);
-        const zipFileSource = join(this.logPath, `${this.logFileName}.0.log`);
-        renameSync(this.logFileNameFull, zipFileSource);
-        zipFile(zipFileSource, zipFileName);
-      } else {
-        const newFileName = join(this.logPath, `${this.logFileName}.1.log`);
-        renameSync(this.logFileNameFull, newFileName);
+      try {
+        this.rotateFilesSync();
+        if (this.logFileZipHistory) {
+          // zip file
+          const zipFileName = join(this.logPath, `${this.logFileName}.1.log.gz`);
+          const zipFileSource = join(this.logPath, `${this.logFileName}.0.log`);
+          renameSync(this.logFileNameFull, zipFileSource);
+          zipFile(zipFileSource, zipFileName);
+        } else {
+          const newFileName = join(this.logPath, `${this.logFileName}.1.log`);
+          renameSync(this.logFileNameFull, newFileName);
+        }
+      } catch (err: any) {
+        // keep appending to the current file, next attempt after another logFileMaxSize bytes
+        console.error(`log rotation failed: ${err.message}`);
       }
       this.openLogFile();
       this.logSize = 0;
@@ -262,9 +270,18 @@ class Logger {
     }
     const logMsg = this.formatMessage(type, forceTimestamp ?? this.logTimestamp, forceLogtype ?? this.logType, msg);
     if (this.logToFile) {
-      this.logSize += Buffer.byteLength(logMsg);
-      this.append(logMsg);
-      this.checkLogRotate();
+      try {
+        this.append(logMsg);
+      } catch (err: any) {
+        // a broken log file must never fail the request that logs
+        console.error(`log file not writable (${err.message}): ${logMsg.trimEnd()}`);
+        return;
+      }
+      try {
+        this.checkLogRotate();
+      } catch (err: any) {
+        console.error(`log file could not be reopened: ${err.message}`);
+      }
     } else {
       console.log(logMsg);
     }
