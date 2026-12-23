@@ -56,4 +56,23 @@ const get = (url, origin, method = 'GET') => fetch(url, { method, headers: { Ori
   }
 }
 
+{
+  // errors keep their CORS headers, otherwise browsers report a CORS failure instead of the status
+  const app = new KoaMicro();
+  app.silent = true;
+  app.cors({ origin: ['https://a.example'], credentials: true });
+  app.use((ctx) => { ctx.throw(401, 'no token', { headers: { 'WWW-Authenticate': 'Bearer' } }); });
+  const { port } = (await app.start(0, '127.0.0.1')).address();
+  try {
+    const res = await get(`http://127.0.0.1:${port}/`, 'https://a.example');
+    assert.equal(res.status, 401, 'status of the thrown error');
+    assert.equal(res.headers.get('access-control-allow-origin'), 'https://a.example', 'CORS origin kept on errors');
+    assert.equal(res.headers.get('access-control-allow-credentials'), 'true', 'CORS credentials kept on errors');
+    assert.match(res.headers.get('vary') ?? '', /Origin/, 'Vary kept on errors');
+    assert.equal(res.headers.get('www-authenticate'), 'Bearer', 'headers of the error kept');
+  } finally {
+    await app.close();
+  }
+}
+
 console.log('cors: passed');

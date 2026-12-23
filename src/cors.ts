@@ -94,7 +94,16 @@ export default (options: CorsOptions = {}) => {
     if (ctx.method === 'OPTIONS') {
       ctx.status = 204; // No Content
     } else {
-      await next();
+      try {
+        await next();
+      } catch (err: any) {
+        // Koa drops all headers on errors except err.headers; without CORS headers browsers hide the real status
+        if (typeof err === 'object' && err !== null) {
+          const corsHeaders = Object.entries(ctx.response.headers).filter(([name]) => name === 'vary' || name.startsWith('access-control-'));
+          err.headers = { ...Object.fromEntries(corsHeaders), ...err.headers };
+        }
+        throw err;
+      }
     }
   };
 };
