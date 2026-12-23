@@ -117,6 +117,15 @@ assert.equal(validators.stripTags('<scr<b>ipt>x'), 'x', 'stripTags nested fragme
 assert.equal(validators.sanitize('a";b\\c'), 'abc', 'sanitize removes unsafe chars');
 assert.equal(validators.sanitize('a..b'), 'ab', 'sanitize removes path traversal');
 
+ok(validators.isDivisibleBy('9', 3), 'divisible');
+ok(validators.isDivisibleBy('-9', 3), 'divisible negative');
+ok(validators.isDivisibleBy(0, 3), 'zero is divisible');
+no(validators.isDivisibleBy('10', 3), 'not divisible');
+for (const value of ['abc', '9abc', '', undefined, null]) {
+  no(validators.isDivisibleBy(value, 3), 'divisible needs a number');
+}
+no(validators.isDivisibleBy('9', 0), 'not divisible by zero');
+
 // values that are not a string must not throw
 for (const value of [undefined, null, 5, {}, []]) {
   for (const name of ['isEmail', 'isUrl', 'isPath', 'isAlpha', 'isAlphanumeric', 'isAlphanumericExt', 'isUsername', 'isPassword', 'isPasswordExt', 'isNumeric', 'isLowercase', 'isUppercase', 'isDecimal', 'isUUID', 'isCreditCard', 'notEmpty']) {

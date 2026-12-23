@@ -113,7 +113,7 @@ const validator = {
     return str !== '' && match(str, /^(?:-?(?:[0-9]+))?(?:\.[0-9]*)?(?:[eE][+-]?(?:[0-9]+))?$/);
   },
   isDivisibleBy(str: string, n: number) {
-    return !(parseFloat(str) % n);
+    return validator.isNumber(str) && parseFloat(str) % n === 0;
   },
   notNull(str: string) {
     return str !== '';
