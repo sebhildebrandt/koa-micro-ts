@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file.
 Releases before 5.0.0 are described in the [README](README.md).
 
-## [Unreleased]
+## [7.2.0] - 2026-12-23
 
 ### Changed
 
