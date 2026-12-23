@@ -128,18 +128,32 @@ class KoaMicro extends Application {
     return !!(this.apiDoc || this.openApi);
   }
 
+  private getRouter(path: string, auth: boolean, handler: (ctx: any) => void) {
+    const router = new Router();
+    if (auth) {
+      router.get(path, this.jwtInstance.middleware(), handler);
+    } else {
+      router.get(path, handler);
+    }
+    return router;
+  }
+
   health = (options?: HealthOptions) => {
     const router = new Router();
 
     if (!options) { options = {}; }
     if (!options.livePath) { options.livePath = '/live'; }
     if (!options.readyPath) { options.readyPath = '/ready'; }
-    router.get(options.livePath, (ctx) => {
+    const baseStatus = () => {
       const status: any = {};
-      if (process.env.APP_NAME) { status.name = process.env.APP_NAME; }
-      if (options?.name) { status.name = options.name; }
-      if (process.env.APP_VERSION) { status.version = process.env.APP_VERSION; }
-      if (options?.version) { status.version = options.version; }
+      const name = options?.name || process.env.APP_NAME;
+      const version = options?.version || process.env.APP_VERSION;
+      if (name) { status.name = name; }
+      if (version) { status.version = version; }
+      return status;
+    };
+    router.get(options.livePath, (ctx) => {
+      const status = baseStatus();
       status.check = 'liveness';
       status.status = 'up';
       status.resultcode = 200;
@@ -147,11 +161,7 @@ class KoaMicro extends Application {
     });
 
     router.get(options.readyPath, async (ctx) => {
-      const status: any = {};
-      if (process.env.APP_NAME) { status.name = process.env.APP_NAME; }
-      if (options?.name) { status.name = options.name; }
-      if (process.env.APP_VERSION) { status.version = process.env.APP_VERSION; }
-      if (options?.version) { status.version = options.version; }
+      const status = baseStatus();
       status.check = 'readyness';
       status.status = 'not ready';
       ctx.status = 503; // service unavailable
@@ -187,20 +197,12 @@ class KoaMicro extends Application {
   stats = (statsPath = '/stats', auth = false) => {
     const { requestStats, requestStatsMiddleware } = createRequestStats();
     this.use(requestStatsMiddleware);
-    const router = new Router();
-    const handler = (ctx: any) => {
+    this.use(this.getRouter(statsPath, auth, (ctx) => {
       ctx.body = {
         message: "Request statistics",
         stats: requestStats
       };
-      ctx.status = 200;
-    };
-    if (auth) {
-      router.get(statsPath, this.jwtInstance.middleware(), handler);
-    } else {
-      router.get(statsPath, handler);
-    }
-    this.use(router.routes());
+    }).routes());
     if (this.docsEnabled()) {
       const statsDoc = statsDocObj(statsPath);
       this.apiDocObj = mergeDeep(this.apiDocObj, statsDoc);
@@ -240,34 +242,16 @@ class KoaMicro extends Application {
     if (this.server?.listening) { throw new Error('start: server is already running'); }
     // if APIDox is enabled, add route
     if (this.apiDoc) {
-      const router = new Router();
       const html = createHtml(this.apiDocObj);
-      const handler = async (ctx: any) => {
-        ctx.status = 200;
-        ctx.body = html;
-      };
-      if (this.apiDocAuth) {
-        router.get(this.apiDoc, this.jwtInstance.middleware(), handler);
-      } else {
-        router.get(this.apiDoc, handler);
-      }
+      const router = this.getRouter(this.apiDoc, this.apiDocAuth, (ctx) => { ctx.body = html; });
       this
         .use(router.routes())
         .use(router.allowedMethods());
     }
 
     if (this.openApi) {
-      const router = new Router();
       const spec = createOpenApi(this.apiDocObj, this.openApiInfo);
-      const handler = async (ctx: any) => {
-        ctx.body = spec;
-      };
-      if (this.apiDocAuth) {
-        router.get(this.openApi, this.jwtInstance.middleware(), handler);
-      } else {
-        router.get(this.openApi, handler);
-      }
-      this.use(router.routes());
+      this.use(this.getRouter(this.openApi, this.apiDocAuth, (ctx) => { ctx.body = spec; }).routes());
     }
 
     if (this.swaggerUi) {
