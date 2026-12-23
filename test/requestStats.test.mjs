@@ -26,6 +26,16 @@ for (let i = 0; i < 105; i++) {
 }
 assert.equal(requestStats.responseTimes.length, 100, 'responseTimes capped at 100');
 
+// thrown errors are counted and passed on
+{
+  const { requestStats: stats, requestStatsMiddleware: mw } = createRequestStats();
+  const fail = (err) => mw({ status: 404, path: '/fail' }, async () => { throw err; });
+  await assert.rejects(fail(Object.assign(new Error('no'), { status: 401 })), /no/, 'error is rethrown');
+  await assert.rejects(fail(new Error('boom')), /boom/);
+  assert.deepEqual(stats.statusCounts, { '4xx': 1, '5xx': 1 }, 'thrown errors counted by status');
+  assert.equal(stats.pathCounts['/fail'], 2, 'path of failed requests counted');
+}
+
 // each factory call keeps its own counters (one store per app instance)
 const other = createRequestStats();
 assert.equal(other.requestStats.totalRequests, 0, 'separate stores do not share counters');
