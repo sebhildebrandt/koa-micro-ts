@@ -81,11 +81,12 @@ verified token it answers `401`.
 ## Scope claim
 
 Some identity providers use a different claim, e.g. `scp` (Microsoft Entra).
-Configure it once — dot paths are supported:
+Configure it once — dot paths and namespaced claims (e.g. Auth0) are supported:
 
 ```ts
 app.jwt({ ..., scopeClaim: 'scp' });
 app.jwt({ ..., scopeClaim: 'auth.scopes' });
+app.jwt({ ..., scopeClaim: 'https://example.com/roles' });
 ```
 
 ## Issuing tokens

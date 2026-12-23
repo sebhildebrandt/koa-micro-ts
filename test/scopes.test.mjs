@@ -113,6 +113,18 @@ exports._schema = { post: { body: nameBody } };
   assert.equal((await req(cport, 'GET', '/x', { token: cjwt.sign({ scope: 'read' }, 60) })).status, 403, 'default claim ignored with custom claim');
   await custom.close();
 
+  // claim name that contains dots itself (namespaced claims)
+  const named = new KoaMicro();
+  const claim = 'https://example.com/roles';
+  const njwt = named.jwt({ privateKey: join(dir, 'priv.pem'), publicKey: join(dir, 'pub.pem'), scopeClaim: claim });
+  const nrouter = new Router();
+  nrouter.get('/x', njwt.middleware(), named.requireScopes(['read']), (ctx) => { ctx.body = 'ok'; });
+  named.useRouter(nrouter);
+  const nport = (await named.start(0, '127.0.0.1')).address().port;
+  assert.equal((await req(nport, 'GET', '/x', { token: njwt.sign({ [claim]: ['read'] }, 60) })).status, 200, 'namespaced claim');
+  assert.equal((await req(nport, 'GET', '/x', { token: njwt.sign({ [claim]: ['write'] }, 60) })).status, 403, 'namespaced claim without the scope');
+  await named.close();
+
   // registration errors
   const fails = async (scopes, pattern, msg) => {
     const d = routes('bad', `exports.post = async () => {}; exports._scopes = ${scopes};`);

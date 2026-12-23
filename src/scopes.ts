@@ -47,7 +47,9 @@ export const normalizeScopes = (requirement: unknown, label: string): Normalized
 
 const grantedScopes = (user: unknown, claim: string): Set<string> => {
   let value: unknown = user;
-  for (const part of claim.split('.')) {
+  // a claim name may contain dots itself, e.g. https://example.com/roles
+  const path = typeof user === 'object' && user !== null && Object.hasOwn(user, claim) ? [claim] : claim.split('.');
+  for (const part of path) {
     value = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[part] : undefined;
   }
   if (typeof value === 'string') {

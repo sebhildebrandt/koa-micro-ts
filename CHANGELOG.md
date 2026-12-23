@@ -34,6 +34,8 @@ Releases before 5.0.0 are described in the [README](README.md).
 - `apiHistoryFallback()` no longer hides an `openApi` path without file extension.
 - `@types/jsonwebtoken` is a dependency: the published types need it, projects
   with `skipLibCheck: false` did not compile.
+- `scopeClaim` supports claim names that contain dots, e.g.
+  `https://example.com/roles`.
 
 ## [7.2.0] - 2026-12-23
 
