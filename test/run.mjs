@@ -12,6 +12,7 @@ const tests = [
   './logger.test.mjs',
   './logRotate.test.mjs',
   './static.test.mjs',
+  './apiHistoryFallback.test.mjs',
   './cors.test.mjs',
   './catchErrors.test.mjs',
   './integration.test.mjs',
