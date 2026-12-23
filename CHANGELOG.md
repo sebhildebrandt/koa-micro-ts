@@ -32,6 +32,8 @@ Releases before 5.0.0 are described in the [README](README.md).
   `ctx.throw(429, 'slow down', { headers: { 'Retry-After': '5' } })`.
 - `parseArgs()` no longer cuts off `key=value` at a second `=`.
 - `apiHistoryFallback()` no longer hides an `openApi` path without file extension.
+- `@types/jsonwebtoken` is a dependency: the published types need it, projects
+  with `skipLibCheck: false` did not compile.
 
 ## [7.2.0] - 2026-12-23
 
