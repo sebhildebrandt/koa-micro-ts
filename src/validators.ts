@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 const strip = (str: string) => {
   return str ? str.trim() : '';
 };
@@ -52,31 +54,12 @@ const validator = {
   isPath(str: string) {
     return str.length < 2083 && str.match(/^(?::\d{2,5})?(?:\/[^\s]*)?$/i);
   },
-  // node-js-core
   isIP(str: string) {
-    if (!str) {
-      return 0;
-    } else if (/^(\d?\d?\d)\.(\d?\d?\d)\.(\d?\d?\d)\.(\d?\d?\d)$/.test(str)) {
-      const parts = str.split('.');
-      for (const part of parts) {
-        const partInt = parseInt(part, 10);
-        if (partInt < 0 || 255 < partInt) {
-          return 0;
-        }
-      }
-      return 4;
-    } else if (/^::|^::1|^([a-fA-F0-9]{1,4}::?){1,7}([a-fA-F0-9]{1,4})$/.test(
-      str)) {
-      return 6;
-    } else {
-      return 0;
-    }
+    return isIP(str);
   },
-  // node-js-core
   isIPv4(str: string) {
     return validator.isIP(str) === 4;
   },
-  // node-js-core
   isIPv6(str: string) {
     return validator.isIP(str) === 6;
   },

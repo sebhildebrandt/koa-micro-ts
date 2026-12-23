@@ -26,7 +26,10 @@ no(validators.isUrl('http://a--b.com'), 'url double hyphen');
 }
 assert.equal(validators.isIP('192.168.0.1'), 4, 'ipv4');
 assert.equal(validators.isIP('::1'), 6, 'ipv6');
-assert.equal(validators.isIP('nope'), 0, 'ip invalid');
+assert.equal(validators.isIP('2001:db8::'), 6, 'ipv6 trailing ::');
+for (const s of ['nope', '::<script>', '12:30', '256.0.0.1', '', undefined]) {
+  assert.equal(validators.isIP(s), 0, `ip invalid: ${s}`);
+}
 ok(validators.isIPv4('10.0.0.1'), 'isIPv4');
 ok(validators.isIPv6('::1'), 'isIPv6');
 ok(validators.isIPNet('10.0.0.1'), 'isIPNet');
