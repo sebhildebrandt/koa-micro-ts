@@ -317,7 +317,7 @@ class KoaMicro extends Application {
     try {
       await next();
     } catch (error: any) {
-      const err: any = error === null ? {} : error;
+      const err: any = error ?? {};
       let status = Number.isInteger(err.status) ? err.status : 500;
       if (status < 400 || status > 599) { status = 500; }
       const code = err.code || -1;

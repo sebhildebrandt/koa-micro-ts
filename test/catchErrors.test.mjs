@@ -62,4 +62,21 @@ const serve = async (development) => {
   }
 }
 
+{
+  // rejections without a value still get the JSON error body
+  const app = new KoaMicro();
+  app.catchErrors();
+  app.use((ctx) => Promise.reject(ctx.path === '/null' ? null : undefined));
+  const { port } = (await app.start(0, '127.0.0.1')).address();
+  try {
+    for (const path of ['/null', '/undefined']) {
+      const res = await fetch(`http://127.0.0.1:${port}${path}`);
+      assert.equal(res.status, 500, `${path}: status`);
+      assert.equal((await res.json()).message, 'Internal Server Error', `${path}: JSON body`);
+    }
+  } finally {
+    await app.close();
+  }
+}
+
 console.log('catchErrors: passed');
