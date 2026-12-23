@@ -18,6 +18,8 @@ Releases before 5.0.0 are described in the [README](README.md).
   and for the divisor `0`.
 - `validators.min()`, `max()` and `isDivisibleBy()` read hex values correctly;
   before, `max('0xFFFF', 100)` passed.
+- `--development=false`, `--dev false` and `DEVELOPMENT=false` (also `0`) turn the
+  development mode off; before, any value turned it on.
 
 ## [7.2.0] - 2026-12-23
 

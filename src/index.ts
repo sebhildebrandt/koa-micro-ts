@@ -38,6 +38,9 @@ import validators from './validators';
 // biome-ignore lint/suspicious/noControlCharactersInRegex: control chars are matched on purpose
 const stripControlChars = (value: unknown) => String(value).replace(/[\u0000-\u001f\u007f]/g, '');
 
+// CLI values and environment variables arrive as text, so 'false' must not count as true
+const isEnabled = (value: unknown) => !['', '0', 'false'].includes(String(value ?? '').trim().toLowerCase());
+
 class KoaMicro extends Application {
 
   private server?: Server;
@@ -46,7 +49,7 @@ class KoaMicro extends Application {
 
   constructor() {
     super();
-    this.development = !!(process.env?.DEVELOPMENT);
+    this.development = isEnabled(process.env.DEVELOPMENT);
     this.staticPath = '';
   }
 
@@ -432,8 +435,9 @@ class KoaMicro extends Application {
   }
   parseArgs(alias?: Record<string, string>) {
     this.args = parseArgs(alias);
-    if (this.args.development || this.args.dev) {
-      this.development = true;
+    const development = this.args.development ?? this.args.dev;
+    if (development !== undefined) {
+      this.development = isEnabled(development);
     }
   }
   bodyParser(bodyParserOptions: BodyParserOptions) {

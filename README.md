@@ -324,7 +324,8 @@ Detailed docs with examples can be found here:
 
 The `app` instance has a `development` property that is set to true when
 providing a `--dev` or `--development` argument during startup or if the
-environment variable `DEVELOPMENT` exists.
+environment variable `DEVELOPMENT` is set. The values `false`, `0` and an empty
+string turn it off; an argument wins over the environment variable.
 
 You can use this property e.g. like this:
 
