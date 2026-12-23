@@ -39,6 +39,13 @@ try {
   assert.ok(html.includes('default: Bob'), 'page shows the default');
   assert.ok(html.includes('Update &lt;user&gt;') && !html.includes('<user>'), 'page escapes HTML');
 
+  assert.deepEqual(parse(source.replaceAll('\n', '\r\n')), doc, 'CRLF files give the same result');
+
+  for (const tag of ['{String}', '(Login)', '(Login) {String}', 'id']) {
+    const [incomplete] = parse(`/**\n * @api {get} /x List\n * @apiGroup X\n * @apiParam ${tag}\n */\n`).X;
+    assert.deepEqual(incomplete.params, [], `incomplete @apiParam ${tag} is skipped`);
+  }
+
   console.log('apiDoc: passed');
 } finally {
   rmSync(dir, { recursive: true, force: true });

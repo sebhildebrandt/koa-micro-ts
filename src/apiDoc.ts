@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { EOL } from "node:os";
 
 const mergeDeep = (target: any, source: any): any => {
   for (const key in source) {
@@ -37,21 +36,24 @@ const orderApiObj = (apiObj: any) => {
   return apiObj;
 };
 
-const parseParamValue = (value: string, secure: boolean): any => {
+const parseParamValue = (value: string): any => {
   let param: any = {};
   const parts = value.split(/(\s+)/).filter((e) => {
     return e.trim().length > 0;
   });
   let group = "";
-  if (parts[0].indexOf("(") > -1 && parts[0].indexOf(")") > parts[0].indexOf("(")) {
+  if (parts[0]?.indexOf("(") > -1 && parts[0].indexOf(")") > parts[0].indexOf("(")) {
     // group
     group = parts[0].replace(/.*\(|\).*/g, "");
     parts.shift();
   }
-  if (parts[0].indexOf("{") > -1 && parts[0].indexOf("}") > parts[0].indexOf("{")) {
+  if (parts[0]?.indexOf("{") > -1 && parts[0].indexOf("}") > parts[0].indexOf("{")) {
     // type
     const paramType = parts[0].replace(/.*\{|\}.*/g, "");
     parts.shift();
+    if (!parts[0]) {
+      return param;
+    }
 
     // optional / mandatory param
     let paramStr = "";
@@ -84,7 +86,9 @@ const parseParamValue = (value: string, secure: boolean): any => {
 
   return param;
 };
-const parseKeyValue = (keyValues: string[], secure: boolean): any => {
+const paramLists: Record<string, string> = { apiParam: "apiParams", apiBody: "apiBody", apiSuccess: "apiSuccess" };
+
+const parseKeyValue = (keyValues: string[]): any => {
   const res: any = {};
   keyValues.forEach((keyValue) => {
     const parts = keyValue.split(" ");
@@ -102,21 +106,13 @@ const parseKeyValue = (keyValues: string[], secure: boolean): any => {
         value = value.substring(0, value.length - 1);
       }
       if (key && value) {
-        if (key === "apiParam") {
-          if (!res.apiParams?.length) {
-            res.apiParams = [];
+        const list = paramLists[key];
+        if (list) {
+          const param = parseParamValue(value);
+          // incomplete tags (no type or name) must not stop the app from starting
+          if (param.name) {
+            res[list] = [...(res[list] ?? []), param];
           }
-          res.apiParams.push(parseParamValue(value, secure));
-        } else if (key === "apiBody") {
-          if (!res.apiBody?.length) {
-            res.apiBody = [];
-          }
-          res.apiBody.push(parseParamValue(value, secure));
-        } else if (key === "apiSuccess") {
-          if (!res.apiSuccess?.length) {
-            res.apiSuccess = [];
-          }
-          res.apiSuccess.push(parseParamValue(value, secure));
         } else {
           res[key] = value;
         }
@@ -129,16 +125,17 @@ const parseKeyValue = (keyValues: string[], secure: boolean): any => {
 const parseFileApiDoc = (fileName: string, secure: boolean) => {
   const apiDoc: any = {};
 
-  const fileString = readFileSync(fileName).toString();
+  // line endings depend on the file (git, editor, compiler), not on the platform
+  const fileString = readFileSync(fileName).toString().replace(/\r\n/g, "\n");
 
-  const parts = fileString.split(`/**${EOL}`);
+  const parts = fileString.split("/**\n");
 
   parts.forEach((part: any) => {
-    const keyValues = part.split(`${EOL} */${EOL}`)[0].split(`${EOL} * @`);
+    const keyValues = part.split("\n */\n")[0].split("\n * @");
     if (keyValues[0]?.startsWith(" * @")) {
       keyValues[0] = keyValues[0].replace(" * @", "");
     }
-    const parsedKeyValues = parseKeyValue(keyValues, secure);
+    const parsedKeyValues = parseKeyValue(keyValues);
 
     const apiGroup = parsedKeyValues.apiGroup || "-";
     const api = parsedKeyValues.api || "";
