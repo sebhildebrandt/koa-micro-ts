@@ -78,9 +78,15 @@ assert.equal(validators.stripTags('<a href="x>y">t</a>'), 't', 'stripTags with >
   const start = Date.now();
   validators.stripTags(`<a ${'""'.repeat(5000)}`);
   validators.stripTags('<a x'.repeat(8000));
-  assert.ok(Date.now() - start < 500, 'stripTags runs in linear time');
+  validators.stripTags(`<a${' '.repeat(200000)}`);
+  validators.strip(`x${' '.repeat(200000)}x`);
+  validators.stripScripts('<script>'.repeat(50000));
+  validators.stripScripts('<script'.repeat(50000));
+  assert.ok(Date.now() - start < 500, 'strip helpers run in linear time');
 }
 assert.equal(validators.stripScripts('a<script>x</script>b'), 'ab', 'stripScripts');
+assert.equal(validators.stripScripts('a<SCRIPT src="x">1</script >b<script>2</script>c<script>d'), 'abc<script>d', 'stripScripts several and unclosed');
+assert.equal(validators.stripTags('<br /><br/><a  x >t</a>'), 't', 'stripTags self-closing and extra spaces');
 assert.equal(validators.stripScripts('<scr<script>x</script>ipt>alert(1)</script>'), '', 'stripScripts nested fragments');
 assert.equal(validators.stripTags('<scr<b>ipt>x'), 'x', 'stripTags nested fragments');
 {

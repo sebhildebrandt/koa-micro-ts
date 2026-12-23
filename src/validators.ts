@@ -1,7 +1,5 @@
-const ScriptFragment = '<script[^>]*>([\\S\\s]*?)</script\\s*>';
-
 const strip = (str: string) => {
-  return str ? str.replace(/^\s+/, '').replace(/\s+$/, '') : '';
+  return str ? str.trim() : '';
 };
 // one pass can reassemble a tag from nested fragments (<scr<script></script>ipt>); deeper nesting is hostile, drop all brackets
 const untilStable = (str: string, fn: (s: string) => string) => {
@@ -17,11 +15,29 @@ const untilStable = (str: string, fn: (s: string) => string) => {
 /** Not an XSS filter: use context-aware output encoding for HTML output. */
 const stripTags = (str: string) => {
   // lookahead + backreference makes each attribute token atomic (no exponential backtracking)
-  return str ? untilStable(str, (s) => s.replace(/<\w+(\s+(?:(?=("[^"]*"|'[^']*'|[^<>]))\2)+)?(\/)?>|<\/\w+>/gi, '')) : '';
+  return str ? untilStable(str, (s) => s.replace(/<\w+(?:\s(?:(?=("[^"]*"|'[^']*'|[^<>]))\1)*)?\/?>|<\/\w+>/gi, '')) : '';
+};
+// index scan instead of one regex: unclosed <script> tags would make a lazy match quadratic
+const removeScripts = (str: string) => {
+  const open = /<script/gi;
+  const close = /<\/script\s*>/gi;
+  let result = '';
+  let pos = 0;
+  for (let match = open.exec(str); match; match = open.exec(str)) {
+    const tagEnd = str.indexOf('>', open.lastIndex);
+    close.lastIndex = tagEnd + 1;
+    if (tagEnd === -1 || !close.test(str)) {
+      break;
+    }
+    result += str.slice(pos, match.index);
+    pos = close.lastIndex;
+    open.lastIndex = pos;
+  }
+  return result + str.slice(pos);
 };
 /** Not an XSS filter: use context-aware output encoding for HTML output. */
 const stripScripts = (str: string) => {
-  return str ? untilStable(str, (s) => s.replace(new RegExp(ScriptFragment, 'img'), '')) : '';
+  return str ? untilStable(str, removeScripts) : '';
 };
 
 const validator = {
