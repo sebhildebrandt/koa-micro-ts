@@ -10,7 +10,7 @@ writeFileSync(join(dir, 'index.html'), '<html>spa</html>');
 
 const app = new KoaMicro();
 app.apiDoc = '/docs/api';
-app.openApi = '/docs/openapi.json';
+app.openApi = '/docs/openapi';
 app.swaggerUi = '/docs/swagger/';
 app.static(dir);
 app.apiHistoryFallback({ ignore: ['/api'] });
@@ -32,6 +32,7 @@ try {
 
   assert.match((await get('/docs/api')).body, /API Documentation/, 'apiDoc page is not hidden by the fallback');
   assert.match((await get('/docs/swagger')).body, /swagger-ui/, 'Swagger UI is not hidden by the fallback');
+  assert.equal(JSON.parse((await get('/docs/openapi')).body).openapi, '3.1.0', 'OpenAPI document is not hidden by the fallback');
   console.log('apiHistoryFallback: passed');
 } finally {
   await app.close();

@@ -398,7 +398,7 @@ class KoaMicro extends Application {
       if (!staticPath) { return next(); }
       if (ctx.method !== 'GET' && ctx.method !== 'HEAD') { return next(); }
       // doc pages are mounted in start(), after this middleware
-      const isDocPage = [this.apiDoc, this.swaggerUi].filter(Boolean).map((p) => p.replace(/\/+$/, ''))
+      const isDocPage = [this.apiDoc, this.openApi, this.swaggerUi].filter(Boolean).map((p) => p.replace(/\/+$/, ''))
         .some((p) => ctx.path === p || ctx.path === `${p}/`);
       if (isDocPage) { return next(); }
       if (!ctx.headers || typeof ctx.headers.accept !== 'string') { return next(); }
