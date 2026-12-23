@@ -40,6 +40,12 @@ try {
   assert.equal(readFileSync(join(dir, 'ext.log'), 'utf8'), 'after\n', 'new file after external move');
   assert.equal(readFileSync(join(dir, 'ext.log.1'), 'utf8'), 'before\n', 'moved file keeps old lines');
 
+  // size suffixes are case-insensitive, unknown formats fail at startup
+  for (const [value, expected] of [['10M', 10485760], ['10m', 10485760], ['1.5k', 1536], ['2 MB', 2097152], ['1g', 1073741824], ['500', 500], [42, 42]]) {
+    assert.equal(new Logger({ logFileMaxSize: value }).logFileMaxSize, expected, `size ${value}`);
+  }
+  assert.throws(() => new Logger({ logFileMaxSize: '10x' }), /invalid logFileMaxSize/, 'unknown size suffix throws');
+
   const { error } = console;
   const errors = [];
   console.error = (msg) => { errors.push(msg); };

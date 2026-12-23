@@ -121,24 +121,15 @@ interface iLogOptions {
   logFileZipHistory?: boolean;
 }
 
-const calcMacSize = (val: string | number): number => {
-  let result = 0;
-  if (typeof val === 'string') {
-    result = parseInt(val, 10);
-    if (val.endsWith('k')) {
-      result = result * 1024;
-    }
-    if (val.endsWith('m')) {
-      result = result * 1024 * 1024;
-    }
-    if (val.endsWith('g')) {
-      result = result * 1024 * 1024 * 1024;
-    }
-  }
+const calcMaxSize = (val: string | number): number => {
   if (typeof val === 'number') {
-    result = val;
+    return val;
   }
-  return result;
+  const match = /^\s*(\d+(?:\.\d+)?)\s*([kmg]?)b?\s*$/i.exec(val);
+  if (!match) {
+    throw new Error(`logger: invalid logFileMaxSize "${val}" (e.g. 500k, 10m, 1g)`);
+  }
+  return Math.floor(Number(match[1]) * 1024 ** ['', 'k', 'm', 'g'].indexOf(match[2].toLowerCase()));
 };
 
 // shortcut: sync gzip blocks the event loop once per rotation (a few ms per MB), move to a worker for very large log files
@@ -177,7 +168,7 @@ class Logger {
     this.logFileName = options?.logFileName ? options.logFileName : this.logFileName;
     this.logPath = options?.logPath ? options.logPath : this.logPath;
     this.logFileMaxSize =
-      options && options.logFileMaxSize !== undefined ? calcMacSize(options.logFileMaxSize) : this.logFileMaxSize;
+      options && options.logFileMaxSize !== undefined ? calcMaxSize(options.logFileMaxSize) : this.logFileMaxSize;
     this.logFileMaxHistory = options?.logFileMaxHistory ? options.logFileMaxHistory : this.logFileMaxHistory;
     this.logFileZipHistory =
       options && options.logFileZipHistory !== undefined ? options.logFileZipHistory : this.logFileZipHistory;

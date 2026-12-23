@@ -94,7 +94,7 @@ path within one second.
 app.logger({
   level: LogLevels.all,      // highest level, log all
   logFileName: './log.txt',
-  logFileMaxSize: 10m,
+  logFileMaxSize: '10m',
   logFileMaxHistory: 12,
   logFileZipHistory: true
 });
@@ -102,7 +102,7 @@ app.logger({
 app.log.trace('This is a log message');
 ```
 
-By specifying a `logFileMaxSize` option, you can enable log file rotation. Define the max size in bytes OR with suffix k, m, g for kB, MB, GB.
+By specifying a `logFileMaxSize` option, you can enable log file rotation. Define the max size in bytes OR with suffix k, m, g for kB, MB, GB (case-insensitive, e.g. `'10m'` or `'10MB'`). An invalid value throws at startup.
 
 The `logFileMaxHistory` option specifies the maximum number of files for the log rotation. Setting `logFileZipHistory` to true will enable file compression for the log file history.
 
