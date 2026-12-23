@@ -25,7 +25,6 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { attachRouteMeta, autoDocEntry, mergeDeep, parseFileApiDoc, parseReducedDocs } from './apiDoc';
-import jwt from './jwt';
 import { LogLevels } from './log';
 import { normalizeScopes, scopesMiddleware } from './scopes';
 import { assertRouteSchema, validate } from './validate';
@@ -228,10 +227,10 @@ export const autoRoute = async (app: any, routepath: string, mountpoint: string,
           const secured = auth || !!scopes;
           const middlewares = [];
           if (secured) {
-            middlewares.push(jwt.middleware());
+            middlewares.push(app.jwtInstance.middleware());
           }
           if (scopes) {
-            middlewares.push(scopesMiddleware(scopes));
+            middlewares.push(scopesMiddleware(scopes, app.jwtInstance.scopeClaim));
           }
           if (schemas[key]) {
             const label = `autoRoute: ${relfile}: _schema.${key}`;

@@ -1,6 +1,5 @@
 import type { RouterMiddleware } from '@koa/router';
 import type { ScopeRequirement } from './app.interface';
-import jwt from './jwt';
 
 export interface NormalizedScopes {
   all: string[];
@@ -60,7 +59,7 @@ const grantedScopes = (user: unknown, claim: string): Set<string> => {
   return new Set();
 };
 
-export const scopesMiddleware = (required: NormalizedScopes): RouterMiddleware => {
+export const scopesMiddleware = (required: NormalizedScopes, scopeClaim: () => string): RouterMiddleware => {
   const challenge = `Bearer error="insufficient_scope", scope="${[...required.all, ...required.any].join(' ')}"`;
 
   return async (ctx, next) => {
@@ -68,7 +67,7 @@ export const scopesMiddleware = (required: NormalizedScopes): RouterMiddleware =
     if (typeof user !== 'object' || user === null) {
       ctx.throw(401, 'Not authenticated');
     }
-    const granted = grantedScopes(user, jwt.scopeClaim());
+    const granted = grantedScopes(user, scopeClaim());
     const allowed = required.all.every((s) => granted.has(s)) && (!required.any.length || required.any.some((s) => granted.has(s)));
     if (!allowed) {
       ctx.set('WWW-Authenticate', challenge);
@@ -80,5 +79,5 @@ export const scopesMiddleware = (required: NormalizedScopes): RouterMiddleware =
   };
 };
 
-export const requireScopes = (requirement: ScopeRequirement, label = 'requireScopes'): RouterMiddleware =>
-  scopesMiddleware(normalizeScopes(requirement, label));
+export const requireScopes = (requirement: ScopeRequirement, scopeClaim: () => string, label = 'requireScopes'): RouterMiddleware =>
+  scopesMiddleware(normalizeScopes(requirement, label), scopeClaim);

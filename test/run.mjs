@@ -1,7 +1,6 @@
 // Runs all *.test.mjs checks. Each test file self-executes its asserts on import
 // and throws on failure. Run after a build:  npm test
-// Imported one after another: the jwt module is a process-wide singleton, so
-// tests configuring it must not overlap.
+// Imported one after another: some tests use fixed ports or process signals.
 const tests = [
   './routeFromExport.test.mjs',
   './autoRouteShadow.test.mjs',
@@ -26,8 +25,8 @@ const tests = [
   './scopes.test.mjs',
   './swaggerUi.test.mjs',
   './jwtVerifyOnly.test.mjs',
-  // sets issuer/audience on the jwt singleton, keep it last
   './jwtClaims.test.mjs',
+  './jwtInstances.test.mjs',
 ];
 
 for (const test of tests) {

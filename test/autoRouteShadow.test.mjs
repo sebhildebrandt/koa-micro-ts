@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { autoRoute } from '../dist/autoRoute.js';
+import { createJwt } from '../dist/jwt.js';
 
 const root = mkdtempSync(join(tmpdir(), 'kmt-shadow-'));
 mkdirSync(join(root, 'pub'));
@@ -14,7 +15,7 @@ writeFileSync(join(root, 'pub/index.route.js'), 'exports.star = async () => {};\
 writeFileSync(join(root, 'priv/secret.route.js'), 'exports.index = async () => {};\n');
 
 const warnings = [];
-const app = { use: () => app, log: { warn: (m) => warnings.push(m) } };
+const app = { jwtInstance: createJwt(), use: () => app, log: { warn: (m) => warnings.push(m) } };
 
 await autoRoute(app, join(root, 'pub'), '/api/v1');
 assert.deepEqual(warnings, [], 'no warning for the wildcard itself');
@@ -32,7 +33,7 @@ writeFileSync(join(root2, 'a/index.route.js'), 'exports.post_star = async () => 
 writeFileSync(join(root2, 'b/thing.route.js'), 'exports.index = async () => {};\nexports.post = async () => {};\n');
 
 const warnings2 = [];
-const app2 = { use: () => app2, log: { warn: (m) => warnings2.push(m) } };
+const app2 = { jwtInstance: createJwt(), use: () => app2, log: { warn: (m) => warnings2.push(m) } };
 await autoRoute(app2, join(root2, 'a'), '/api/v2');
 await autoRoute(app2, join(root2, 'b'), '/api/v2');
 assert.equal(warnings2.length, 1, 'only the POST route is reported as shadowed');
@@ -46,7 +47,7 @@ writeFileSync(join(root3, 'index.route.js'),
 
 const warnings3 = [];
 let mounted3;
-const app3 = { use: (m) => { mounted3 ??= m; return app3; }, log: { warn: (m) => warnings3.push(m) } };
+const app3 = { jwtInstance: createJwt(), use: (m) => { mounted3 ??= m; return app3; }, log: { warn: (m) => warnings3.push(m) } };
 await autoRoute(app3, root3, '/api');
 assert.deepEqual(warnings3, [], 'no shadowing within one call');
 assert.deepEqual(mounted3.router.stack.map((l) => l.path), ['/api/users', '/api/:id', '/api{/*path}'], 'literal, param, wildcard');
@@ -60,7 +61,7 @@ writeFileSync(join(root4, 'a/index.route.js'), 'exports.post_star_foo = async ()
 writeFileSync(join(root4, 'b/thing.route.js'), 'exports.post = async () => {};\n');
 
 const warnings4 = [];
-const app4 = { use: () => app4, log: { warn: (m) => warnings4.push(m) } };
+const app4 = { jwtInstance: createJwt(), use: () => app4, log: { warn: (m) => warnings4.push(m) } };
 await autoRoute(app4, join(root4, 'a'), '/api');
 await autoRoute(app4, join(root4, 'b'), '/api', true);
 assert.deepEqual(warnings4, [], 'a non-terminal wildcard shadows nothing');

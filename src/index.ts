@@ -29,7 +29,7 @@ import { requireScopes } from './scopes';
 import { validate } from './validate';
 import { createRequestStats } from './requestStats';
 import { HttpStatusCode } from './httpStatus';
-import jwt from './jwt';
+import { createJwt } from './jwt';
 import { type iLogOptions, Logger, LogLevels } from './log';
 import { serve } from './static';
 import validators from './validators';
@@ -38,6 +38,7 @@ import validators from './validators';
 class KoaMicro extends Application {
 
   private server?: Server;
+  private jwtInstance = createJwt();
   private staticPath: string;
 
   constructor() {
@@ -180,7 +181,7 @@ class KoaMicro extends Application {
       ctx.status = 200;
     };
     if (auth) {
-      router.get(statsPath, jwt.middleware(), handler);
+      router.get(statsPath, this.jwtInstance.middleware(), handler);
     } else {
       router.get(statsPath, handler);
     }
@@ -205,7 +206,7 @@ class KoaMicro extends Application {
   validate = (schema: RouteSchema) => validate(schema);
 
   // use after jwt.middleware(): 401 without verified token, 403 if a required scope is missing
-  requireScopes = (requirement: ScopeRequirement) => requireScopes(requirement);
+  requireScopes = (requirement: ScopeRequirement) => requireScopes(requirement, this.jwtInstance.scopeClaim);
 
   requestId = (options: RequestIdOptions = {}) => {
     this.use(requestId(options));
@@ -216,8 +217,8 @@ class KoaMicro extends Application {
   };
 
   jwt = (options: JwtOptions = {}) => {
-    jwt.init(options);
-    return jwt;
+    this.jwtInstance.init(options);
+    return this.jwtInstance;
   };
 
   start = async (port = 3000, host?: string): Promise<Server> => {
@@ -231,7 +232,7 @@ class KoaMicro extends Application {
         ctx.body = html;
       };
       if (this.apiDocAuth) {
-        router.get(this.apiDoc, jwt.middleware(), handler);
+        router.get(this.apiDoc, this.jwtInstance.middleware(), handler);
       } else {
         router.get(this.apiDoc, handler);
       }
@@ -247,7 +248,7 @@ class KoaMicro extends Application {
         ctx.body = spec;
       };
       if (this.apiDocAuth) {
-        router.get(this.openApi, jwt.middleware(), handler);
+        router.get(this.openApi, this.jwtInstance.middleware(), handler);
       } else {
         router.get(this.openApi, handler);
       }

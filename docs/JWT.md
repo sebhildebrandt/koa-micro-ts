@@ -35,6 +35,9 @@ Note: calling `app.jwt()` again reloads the keys, so a second call with new
 key paths takes effect. Use absolute key paths (e.g. via `join(__dirname, ...)`) —
 relative paths depend on the process working directory.
 
+Keys and options belong to the app instance: with several `KoaMicro` instances
+in one process, call `jwt()` on each of them.
+
 ## Verify-only services
 
 A service that only verifies tokens (issued by another service) needs only the
