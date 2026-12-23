@@ -30,6 +30,7 @@ const tests = [
   './jwtVerifyOnly.test.mjs',
   './jwtClaims.test.mjs',
   './jwtInstances.test.mjs',
+  './changelog.test.mjs',
 ];
 
 for (const test of tests) {

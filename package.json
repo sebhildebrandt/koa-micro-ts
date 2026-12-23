@@ -16,7 +16,9 @@
     "lint:fix": "biome lint --write .",
     "test": "npm run build && node test/run.mjs",
     "prepare": "npm run build",
-    "postversion": "git push && git push --tags"
+    "preversion": "node scripts/changelog.mjs check && npm run lint && npm test && npm run build-example && npm audit --omit=dev",
+    "version": "node scripts/changelog.mjs stamp && git add CHANGELOG.md",
+    "postversion": "git push --atomic --follow-tags origin master"
   },
   "repository": {
     "type": "git",
