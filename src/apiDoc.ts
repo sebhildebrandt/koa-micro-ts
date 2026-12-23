@@ -779,6 +779,23 @@ const createHtml = (apiDocObj: any) => {
   const htmlOptional = ` <span class='param-optional'>optional</span>`;
   const htmlDefault = ` <span class='param-default'>default: {{DEFAULTVALUE}}</span>`;
 
+  const paramsTable = (title: string, list?: any[]) => {
+    if (!list?.length) {
+      return "";
+    }
+    const lines = list.map((param) => {
+      let description = escapeHtml(param.description || "");
+      if (!param.mandatory) {
+        description += htmlOptional;
+      }
+      if (param.default) {
+        description += replaceMacro(htmlDefault, { DEFAULTVALUE: escapeHtml(param.default) });
+      }
+      return replaceMacro(htmlParamLines, { NAME: escapeHtml(param.name || ""), TYPE: escapeHtml(param.type || ""), DESCRIPTION: description });
+    });
+    return replaceMacro(htmlParams, { PARAMTYPE: title, PARAMS: lines.join("") });
+  };
+
   let id = 1;
   let groups = "";
   for (const varName in apiDocObj) {
@@ -789,50 +806,9 @@ const createHtml = (apiDocObj: any) => {
       groupObj.forEach((endpoint: any) => {
         // TABS LEVEL
 
-        let params = "";
-        // params
-        if (endpoint.params?.length) {
-          let queryParams = "";
-          endpoint.params.forEach((queryParam: any) => {
-            let description = escapeHtml(queryParam.description ? queryParam.description : "");
-            if (!queryParam.mandatory) {
-              description += htmlOptional;
-            }
-            if (queryParam.default) {
-              description += replaceMacro(htmlDefault, { DEFAULTVALUE: escapeHtml(queryParam.default) });
-            }
-            queryParams =
-              queryParams +
-              replaceMacro(htmlParamLines, {
-                NAME: queryParam.name ? escapeHtml(queryParam.name) : "",
-                TYPE: queryParam.type ? escapeHtml(queryParam.type) : "",
-                DESCRIPTION: description,
-              });
-          });
-          params = replaceMacro(htmlParams, { PARAMTYPE: endpoint.method.toLowerCase() === "get" ? "Query Parameters" : "Body Parameters", PARAMS: queryParams });
-        }
-
-        // bodyparams
-        if (endpoint.bodyParams?.length) {
-          let bodyParams = "";
-          endpoint.bodyParams.forEach((bodyParam: any) => {
-            let description = escapeHtml(bodyParam.description ? bodyParam.description : "");
-            if (!bodyParam.mandatory) {
-              description += htmlOptional;
-            }
-            if (bodyParam.default) {
-              description += replaceMacro(htmlDefault, { DEFAULTVALUE: escapeHtml(bodyParam.default) });
-            }
-            bodyParams =
-              bodyParams +
-              replaceMacro(htmlParamLines, {
-                NAME: bodyParam.name ? escapeHtml(bodyParam.name) : "",
-                TYPE: bodyParam.type ? escapeHtml(bodyParam.type) : "",
-                DESCRIPTION: description,
-              });
-          });
-          params = replaceMacro(htmlParams, { PARAMTYPE: "Body Parameters", PARAMS: bodyParams });
-        }
+        const isGet = (endpoint.method || "").toLowerCase() === "get";
+        const paramsTitle = isGet ? "Query Parameters" : endpoint.bodyParams?.length ? "Parameters" : "Body Parameters";
+        const params = paramsTable(paramsTitle, endpoint.params) + paramsTable("Body Parameters", endpoint.bodyParams);
 
         // success
         let success = "";
